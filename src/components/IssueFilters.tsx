@@ -24,7 +24,7 @@ const OS_OPTIONS: readonly { value: OperatingSystem | 'all'; label: string }[] =
 ];
 
 const CERTAINTY_OPTIONS: readonly { value: IssueCertainty | 'all'; label: string }[] = [
-  { value: 'all', label: 'All types' },
+  { value: 'all', label: 'All' },
   { value: 'confirmed', label: 'Confirmed' },
   { value: 'conditional', label: 'Conditional' },
 ];
@@ -110,7 +110,7 @@ export function IssueFilters({
           <div
             role="group"
             aria-label="Filter by issue certainty"
-            className="grid grid-cols-3 rounded-md border border-cc-border bg-cc-surface-alt p-0.5"
+            className="grid grid-cols-[auto_1fr_1fr] rounded-md border border-cc-border bg-cc-surface-alt p-0.5"
           >
             {CERTAINTY_OPTIONS.map((option) => {
               const active = filters.certainty === option.value;

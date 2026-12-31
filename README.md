@@ -12,18 +12,18 @@ CloneCheck surfaces these issues upfront, clearly separating **confirmed filenam
 
 ## Features
 
-- **Zero-download inspection:** Fetches only the repository's default branch metadata and recursive Git tree.
+- **Zero-download inspection:** Fetches only the repository's default branch metadata and recursive Git tree (`credentials: 'omit'`, `referrerPolicy: 'no-referrer'`).
 - **Six modular compatibility rules:**
-  1. **Windows Reserved Filenames** (`CON`, `PRN`, `AUX`, `NUL`, `COM1`–`COM9`, `LPT1`–`LPT9`, with or without extensions, case-insensitively).
+  1. **Windows Reserved Filenames** (`CON`, `PRN`, `AUX`, `NUL`, `COM1`–`COM9`/`COM¹`–`COM³`, `LPT1`–`LPT9`/`LPT¹`–`LPT³`, with or without extensions, case-insensitively).
   2. **Forbidden Filename Characters** (`< > : " \ | ? *` and ASCII control characters `0x00`–`0x1F` on Windows; `:` Finder/HFS+ translation risk on macOS; control characters on POSIX; NUL bytes across all platforms).
   3. **Case-Insensitive Collisions** (file-to-file, directory-to-directory, and file-to-directory collisions on default case-insensitive Windows NTFS and macOS APFS).
   4. **Trailing Spaces & Periods** (path segments ending with spaces or `.` that Windows Win32 APIs strip or reject).
   5. **Excessive Path Lengths** (hard 255-byte / 255-UTF-16-unit single-segment limits; conditional Windows `MAX_PATH` 260-char risks; macOS 1024-byte and Linux 4096-byte `PATH_MAX` thresholds).
   6. **Unicode Normalization Conflicts** (direct NFC/NFD canonical collisions, combined case+normalization collisions, and non-NFC decomposed path segments).
 - **Confirmed vs. Conditional distinction:** Every finding specifies whether it violates a hard OS filename rule (`confirmed`) or depends on local filesystem / Git configuration (`conditional`).
-- **Honest failure & truncation handling:** Handles invalid URLs, private or missing repositories (HTTP 404), GitHub API rate limits (HTTP 403/429 with reset time), empty repositories (HTTP 409), network failures, and truncated Git trees (`truncated: true`). Incomplete scans are **never** reported as fully successful.
-- **Report exports:** Download full reports in JSON (`schemaVersion: 1.0.0`) or Markdown, or copy Markdown directly to the clipboard.
-- **Static & responsive UI:** Dark and light modes, OS summary cards, multi-dimensional issue filtering, keyboard-accessible controls, and zero backend infrastructure.
+- **Honest failure & truncation handling:** Handles invalid URLs, private or missing repositories (HTTP 404), primary and secondary GitHub API rate limits (HTTP 403/429 with `Retry-After` / reset time), empty repositories (HTTP 409), malformed responses, scan cancellation, network failures, and truncated Git trees (`truncated: true`). Incomplete scans are **never** reported as fully successful.
+- **Safe report exports:** Download full reports in JSON (`schemaVersion: 1.0.0`) or injection-escaped Markdown, or copy Markdown directly to the clipboard.
+- **Minimalist, accessible static UI:** Dark and light modes, OS summary cards, expandable technical explanations, multi-dimensional issue filtering, keyboard navigation, production CSP hardening, and zero backend infrastructure.
 
 ## Installation
 
@@ -163,13 +163,14 @@ Custom rule sets can be passed via `analyzeTree({ ..., rules })` or `scanGitHubR
 - **Truncated Git trees:** Very large repositories (such as monorepos or the Linux kernel) exceed GitHub's recursive Git Trees API response cap (`truncated: true`). CloneCheck reports these scans as **partial** and refuses to mark any OS as fully verified.
 - **Filesystem configuration variance:** Default OS assumptions (case-insensitive Windows NTFS and macOS APFS, case-sensitive Linux ext4, legacy Windows `MAX_PATH`) can differ on customized volumes (e.g., case-sensitive APFS, NTFS per-directory case sensitivity, Windows `LongPathsEnabled`, or Linux mounts on FAT32/exFAT/WSL).
 
-## Contributing
+## Documentation & Governance
 
-Contributions are welcome. Please read [CONTRIBUTING.md](./CONTRIBUTING.md) before opening an issue or pull request.
-
-## Security
-
-See [SECURITY.md](./SECURITY.md) for CloneCheck's security model and vulnerability disclosure process.
+- [AGENTS.md](./AGENTS.md) — Durable engineering, security, Git, and verification rules.
+- [PROJECT_STATUS.md](./PROJECT_STATUS.md) — Current implementation state, verification evidence, and next actions.
+- [docs/traceability.md](./docs/traceability.md) — Requirement-to-implementation and verification traceability matrix.
+- [docs/decisions/](./docs/decisions/) — Architecture Decision Records (ADRs).
+- [CONTRIBUTING.md](./CONTRIBUTING.md) — Contribution workflow and rule authoring guide.
+- [SECURITY.md](./SECURITY.md) — Security model, threat model, and vulnerability reporting.
 
 ## License
 
