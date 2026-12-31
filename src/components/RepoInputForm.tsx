@@ -46,7 +46,7 @@ export function RepoInputForm({
     if (value.trim().length === 0) {
       input.setCustomValidity(
         hasInvalidUrlError
-          ? 'Enter a public GitHub repository URL, SSH URL, or owner/repo shorthand.'
+          ? 'Enter a public GitHub HTTPS URL, SSH URI (git@github.com:owner/repo.git or ssh://git@github.com/owner/repo.git), or owner/repo shorthand.'
           : ''
       );
       return;
@@ -71,15 +71,21 @@ export function RepoInputForm({
           Analyze a public GitHub repository
         </h2>
         <p className="mt-1 text-xs leading-relaxed text-cc-ink-muted">
-          Inspects the default branch Git tree via the public GitHub REST API without downloading
-          file contents, cloning, or executing code.
+          Accepts GitHub HTTPS URLs, SSH URIs (
+          <code className="font-mono text-[11px] text-cc-ink-secondary">git@github.com:…</code> or{' '}
+          <code className="font-mono text-[11px] text-cc-ink-secondary">
+            ssh://git@github.com/…
+          </code>
+          ), or <code className="font-mono text-[11px] text-cc-ink-secondary">owner/repo</code>{' '}
+          shorthand. Inspects the default branch Git tree via the public GitHub REST API without
+          downloading file contents, cloning, or initiating SSH connections.
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-2.5 sm:flex-row" noValidate>
         <div className="relative min-w-0 flex-1">
           <label htmlFor="github-repo-url" className="sr-only">
-            Public GitHub repository URL, SSH URL, or owner/repo shorthand
+            Public GitHub repository HTTPS URL, SSH URI, or owner/repo shorthand
           </label>
           <Search
             className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-cc-ink-muted"

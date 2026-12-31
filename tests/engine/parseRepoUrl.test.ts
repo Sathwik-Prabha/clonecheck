@@ -20,15 +20,77 @@ describe('parseGitHubRepoUrl', () => {
     expect(parsed.canonicalUrl).toBe('https://github.com/facebook/react');
   });
 
-  it('accepts www.github.com, missing scheme, SSH URLs, and owner/repo shorthand', () => {
+  it('accepts www.github.com, missing scheme, SCP-style SSH, and owner/repo shorthand', () => {
     expect(parseGitHubRepoUrl('https://www.github.com/vitejs/vite').repo).toBe('vite');
     expect(parseGitHubRepoUrl('github.com/vitest-dev/vitest').owner).toBe('vitest-dev');
-    expect(parseGitHubRepoUrl('git@github.com:tailwindlabs/tailwindcss.git').repo).toBe(
-      'tailwindcss'
-    );
+    expect(parseGitHubRepoUrl('git@github.com:tailwindlabs/tailwindcss.git')).toEqual({
+      owner: 'tailwindlabs',
+      repo: 'tailwindcss',
+      canonicalUrl: 'https://github.com/tailwindlabs/tailwindcss',
+      note: null,
+    });
     expect(parseGitHubRepoUrl('microsoft/TypeScript').canonicalUrl).toBe(
       'https://github.com/microsoft/TypeScript'
     );
+  });
+
+  it('accepts standard GitHub SSH URIs and normalizes them to canonical HTTPS URLs', () => {
+    const acceptedSshUris = [
+      'ssh://git@github.com/octocat/Hello-World.git',
+      'ssh://git@github.com/octocat/Hello-World',
+      'ssh://git@github.com/octocat/Hello-World.git/',
+      'SSH://git@GITHUB.COM/octocat/Hello-World.GIT',
+      '  ssh://git@github.com/octocat/Hello-World.git  ',
+    ];
+
+    for (const uri of acceptedSshUris) {
+      expect(parseGitHubRepoUrl(uri)).toEqual({
+        owner: 'octocat',
+        repo: 'Hello-World',
+        canonicalUrl: 'https://github.com/octocat/Hello-World',
+        note: null,
+      });
+    }
+  });
+
+  it('rejects malformed, unauthorized, credentialed, ported, or query/fragment SSH URIs', () => {
+    const rejectedSshUris = [
+      'ssh://git@gitlab.com/octocat/Hello-World.git',
+      'ssh://git@www.github.com/octocat/Hello-World.git',
+      'ssh://github.com/octocat/Hello-World.git',
+      'ssh://alice@github.com/octocat/Hello-World.git',
+      'ssh://GIT@github.com/octocat/Hello-World.git',
+      'ssh://git:secret@github.com/octocat/Hello-World.git',
+      'ssh://git:@github.com/octocat/Hello-World.git',
+      'ssh://git@github.com:2222/octocat/Hello-World.git',
+      'ssh://git@github.com:22/octocat/Hello-World.git',
+      'ssh://git@github.com/octocat/Hello-World.git?ref=main',
+      'ssh://git@github.com/octocat/Hello-World.git?',
+      'ssh://git@github.com/octocat/Hello-World.git#readme',
+      'ssh://git@github.com/octocat/Hello-World.git#',
+      'ssh://git@github.com/octocat',
+      'ssh://git@github.com/',
+      'ssh://git@github.com/octocat/.git',
+      'ssh://git@github.com/octocat/Hello-World/tree/main',
+      'ssh://git@github.com//octocat/Hello-World.git',
+      'ssh://git@github.com/octocat//Hello-World.git',
+      'ssh://git@github.com/a/../octocat/Hello-World.git',
+      'ssh://git@github.com/octocat/..',
+      'ssh://git@github.com/octocat%2Fevil/Hello-World.git',
+      'ssh://git@github.com/octocat\\Hello-World.git',
+      'ssh://git@github.com/foo--bar/Hello-World.git',
+      'ssh://git@github.com/settings/Hello-World.git',
+    ];
+
+    for (const uri of rejectedSshUris) {
+      expect(() => parseGitHubRepoUrl(uri), `Expected rejection for: ${uri}`).toThrow(ScanError);
+      try {
+        parseGitHubRepoUrl(uri);
+      } catch (err) {
+        expect(err).toBeInstanceOf(ScanError);
+        expect((err as ScanError).code).toBe('INVALID_URL');
+      }
+    }
   });
 
   it('normalizes /tree/, /blob/, and /commits/ subpaths with an explanatory note', () => {
@@ -48,6 +110,8 @@ describe('parseGitHubRepoUrl', () => {
       'https://user:token@github.com/owner/repo',
       'https://github.com:8443/octocat/Hello-World',
       'git@github.com:octocat/.git',
+      'alice@github.com:octocat/Hello-World.git',
+      'git@gitlab.com:octocat/Hello-World.git',
       'https://github.com/foo--bar/repo',
       'https://github.com/only-owner',
       'https://github.com/owner/..',
@@ -71,14 +135,21 @@ describe('parseGitHubRepoUrl', () => {
     }
   });
 
-  it('validates accepted HTTPS, SSH, and shorthand inputs as valid and rejects invalid inputs consistently', () => {
+  it('validates accepted HTTPS, SCP SSH, standard SSH URI, and shorthand inputs as valid and rejects invalid inputs consistently', () => {
     expect(validateGitHubRepoInput('https://github.com/octocat/Hello-World')).toBeNull();
     expect(validateGitHubRepoInput('git@github.com:octocat/Hello-World.git')).toBeNull();
+    expect(validateGitHubRepoInput('ssh://git@github.com/octocat/Hello-World.git')).toBeNull();
     expect(validateGitHubRepoInput('octocat/Hello-World')).toBeNull();
     expect(validateGitHubRepoInput('github.com/octocat/Hello-World')).toBeNull();
 
     expect(validateGitHubRepoInput('https://gitlab.com/octocat/Hello-World')).toContain(
       'not supported'
+    );
+    expect(validateGitHubRepoInput('ssh://alice@github.com/octocat/Hello-World.git')).toContain(
+      '"git" username'
+    );
+    expect(validateGitHubRepoInput('ssh://git@github.com:2222/octocat/Hello-World.git')).toContain(
+      'Custom ports'
     );
     expect(validateGitHubRepoInput('git@github.com:octocat/.git')).toContain(
       'not a valid GitHub repository name'
