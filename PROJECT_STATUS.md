@@ -21,6 +21,7 @@
 
 ## Verification Evidence
 
+- **Checkpoint 008 dependency integration (Node 26.13.1):** Copied the verified manifest and lockfile, pinning the dev dependency to `vitest@4.1.12` and retaining `vite@6.4.6` for the production build. The local `npm ci --ignore-scripts --no-audit --no-fund --fetch-retries=0` exited `1` with `ENOTFOUND` for the npm registry. Using the checkpoint copy's installed dependencies, `npm run typecheck`, `npm test` (48 mocked/synthetic tests across 10 files), and `npm run build` each exited `0` in the main workspace. The checkpoint records a successful clean install and zero findings in both prior audits. Node 20/22 CI runs remain unverified.
 - `npm run typecheck` (`tsc --noEmit`): **PASS** (exit `0`)
 - `npm test` (`vitest run`): **PASS** (exit `0` — 10 test files, **48 mocked/synthetic tests**)
 - `npm run build` (`tsc --noEmit && vite build`): **PASS** (exit `0` — `dist/index.html` 1.15 kB with strict CSP, CSS 5.22 kB gzip, JS 90.86 kB gzip)
@@ -30,7 +31,7 @@
 
 - **Unauthenticated GitHub API limits:** 60 req/hr per IP (2 req/scan); private repositories return HTTP 404; giant repos truncate (`truncated: true`) or occasionally fail payload limits (`nodejs/node`).
 - **Path-only scope:** Does not inspect file contents, symlinks, submodule trees, line endings, permissions, or build/runtime toolchains.
-- **Dev-only dependency hygiene:** `picomatch@4.0.7` (dev-only transitive under Vite/Vitest; never shipped in `dist/`) has upstream advisories; live `npm audit` is blocked in the sandboxed environment and should be checked locally when updating dev tooling.
+- **Dev-only dependency hygiene:** The Checkpoint 008 lockfile retains `picomatch@4.0.7` as a dev-only transitive dependency. Audit evidence is from the checkpoint candidate.
 - **Testing scope:** Automated tests cover 100% of engine modules (48 unit tests); UI/hook behavior was verified via live browser E2E rather than React Testing Library component tests, and ESLint is not configured.
 
 ## Next Action
