@@ -1,0 +1,115 @@
+import { useCallback, useRef, useState } from 'react';
+import {
+  CompatibilityReport,
+  RateLimitInfo,
+  ScanError,
+  ScanStage,
+  scanGitHubRepository,
+} from '../engine';
+
+export interface ScannerState {
+  readonly stage: ScanStage;
+  readonly progressMessage: string;
+  readonly urlNote: string | null;
+  readonly report: CompatibilityReport | null;
+  readonly error: ScanError | null;
+  readonly rateLimit: RateLimitInfo | null;
+}
+
+const INITIAL_STATE: ScannerState = {
+  stage: 'idle',
+  progressMessage: '',
+  urlNote: null,
+  report: null,
+  error: null,
+  rateLimit: null,
+};
+
+export function useScanner() {
+  const [state, setState] = useState<ScannerState>(INITIAL_STATE);
+  const abortRef = useRef<AbortController | null>(null);
+
+  const cancel = useCallback(() => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+  }, []);
+
+  const scan = useCallback(async (repoUrl: string) => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    setState((prev) => ({
+      ...prev,
+      stage: 'validating',
+      progressMessage: 'Validating GitHub repository URL…',
+      urlNote: null,
+      error: null,
+    }));
+
+    try {
+      const report = await scanGitHubRepository(repoUrl, {
+        signal: controller.signal,
+        onProgress: (event) => {
+          setState((prev) => ({
+            ...prev,
+            stage: event.stage,
+            progressMessage: event.message,
+            urlNote: event.note ?? prev.urlNote,
+          }));
+        },
+      });
+
+      abortRef.current = null;
+      setState({
+        stage: 'complete',
+        progressMessage: '',
+        urlNote: null,
+        report,
+        error: null,
+        rateLimit: report.rateLimit,
+      });
+    } catch (err) {
+      abortRef.current = null;
+      if (err instanceof ScanError && err.code === 'ABORTED') {
+        setState((prev) => ({
+          ...prev,
+          stage: prev.report ? 'complete' : 'idle',
+          progressMessage: '',
+          error: null,
+        }));
+        return;
+      }
+
+      const scanError =
+        err instanceof ScanError
+          ? err
+          : new ScanError(
+              'API_ERROR',
+              err instanceof Error ? err.message : 'An unexpected error occurred during scanning.'
+            );
+
+      setState((prev) => ({
+        ...prev,
+        stage: 'error',
+        progressMessage: '',
+        report: null,
+        error: scanError,
+        rateLimit: scanError.rateLimit ?? prev.rateLimit,
+      }));
+    }
+  }, []);
+
+  const isScanning =
+    state.stage === 'validating' ||
+    state.stage === 'fetching-metadata' ||
+    state.stage === 'fetching-tree' ||
+    state.stage === 'analyzing';
+
+  return {
+    ...state,
+    isScanning,
+    scan,
+    cancel,
+  };
+}
