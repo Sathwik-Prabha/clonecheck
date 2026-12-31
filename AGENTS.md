@@ -65,3 +65,18 @@ This document defines durable engineering, security, architecture, Git, and veri
 - Explicitly distinguish mocked/synthetic unit tests from live GitHub API verification. Never fabricate results or weaken tests to pass.
 - For bugs, capture minimal repro, expected vs. actual behavior, sanitized traceback/error, root cause, targeted fix, and regression test.
 - Maintain `PROJECT_STATUS.md`, `docs/traceability.md`, and `docs/decisions/` (ADRs) in sync with actual code.
+
+## 8. Evidence-First Verification Harness
+
+- Scale verification to the task's risk. Inspect relevant sources of truth, Git status and existing checkpoints before acting.
+- Classify consequential findings as VERIFIED, INFERRED, NOT TESTED, BLOCKED or CONTRADICTED.
+- VERIFIED means direct evidence supports the precise claim. INFERRED means reasoning supports it without direct proof. NOT TESTED means a check was not performed. BLOCKED means a tool, permission or environmental limitation prevented verification. CONTRADICTED means credible evidence conflicts with a claim.
+- Attach reproducible evidence to consequential conclusions. Distinguish independently verified findings from another agent's reported results.
+- Never interpret missing or inaccessible evidence as proof of failure or absence.
+- Independently cross-check disputed or high-impact findings using appropriate deterministic tests and authoritative records.
+- Distinguish actual product defects, intentional design choices, cosmetic observations, environmental restrictions and tool limitations.
+- Use one capable agent by default. Delegate only when specialization, independent review or parallel execution provides meaningful value, within existing Section 6 restrictions.
+- Avoid redundant audits, repeated master prompts and unnecessary context consumption.
+- Handoffs must include objective, scope, base commit or context, acceptance criteria, evidence requirements and remaining uncertainties.
+- Maintain PROJECT_STATUS.md and meaningful authorized checkpoints. If Space is unavailable, provide a self-contained checkpoint.
+- Preserve every existing security, permission, Git, testing and release rule. Never claim an unverified check passed.
