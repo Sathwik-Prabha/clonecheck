@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, Download, ExternalLink, GitBranch } from 'lucide-react';
 import {
   buildReportFilename,
   CompatibilityReport,
   exportReportToJson,
   exportReportToMarkdown,
+  sanitizeGitHubHtmlUrl,
 } from '../engine';
 
 interface ReportHeaderProps {
@@ -20,11 +21,28 @@ function triggerDownload(content: string, filename: string, mimeType: string) {
   document.body.appendChild(anchor);
   anchor.click();
   document.body.removeChild(anchor);
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 1000);
 }
 
 export function ReportHeader({ report }: ReportHeaderProps) {
   const [copiedFormat, setCopiedFormat] = useState<'md' | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  const safeRepoUrl = sanitizeGitHubHtmlUrl(
+    report.repository.htmlUrl,
+    report.repository.owner,
+    report.repository.repo
+  );
 
   const handleDownloadJson = () => {
     triggerDownload(
@@ -45,8 +63,14 @@ export function ReportHeader({ report }: ReportHeaderProps) {
   const handleCopyMarkdown = async () => {
     try {
       await navigator.clipboard.writeText(exportReportToMarkdown(report));
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
       setCopiedFormat('md');
-      window.setTimeout(() => setCopiedFormat(null), 2000);
+      copyTimerRef.current = window.setTimeout(() => {
+        copyTimerRef.current = null;
+        setCopiedFormat(null);
+      }, 2000);
     } catch {
       // Fallback: download if clipboard API is unavailable
       handleDownloadMarkdown();
@@ -54,30 +78,30 @@ export function ReportHeader({ report }: ReportHeaderProps) {
   };
 
   return (
-    <section className="rounded-lg border border-zinc-200 bg-white p-4 sm:p-5 dark:border-zinc-800 dark:bg-zinc-900/60">
+    <section className="rounded-lg border border-cc-border bg-cc-surface p-4 sm:p-5">
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
         <div className="min-w-0 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <a
-              href={report.repository.htmlUrl}
+              href={safeRepoUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 font-mono text-base font-semibold text-zinc-900 hover:underline dark:text-zinc-100"
+              className="inline-flex max-w-full items-center gap-1.5 rounded font-mono text-base font-semibold text-cc-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cc-ink"
             >
               <span className="truncate">{report.repository.fullName}</span>
-              <ExternalLink className="h-3.5 w-3.5 shrink-0 text-zinc-400" aria-hidden="true" />
+              <ExternalLink className="h-3.5 w-3.5 shrink-0 text-cc-ink-muted" aria-hidden="true" />
             </a>
 
-            <span className="inline-flex items-center gap-1 rounded border border-zinc-200 bg-zinc-50 px-2 py-0.5 font-mono text-xs text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
-              <GitBranch className="h-3 w-3" aria-hidden="true" />
-              {report.repository.defaultBranch}
+            <span className="inline-flex items-center gap-1 rounded border border-cc-border bg-cc-surface-alt px-2 py-0.5 font-mono text-xs text-cc-ink-secondary">
+              <GitBranch className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span className="max-w-44 truncate">{report.repository.defaultBranch}</span>
             </span>
 
             <span
               className={`rounded border px-2 py-0.5 text-xs font-medium ${
                 report.scanStatus === 'complete'
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/70 dark:bg-emerald-950/40 dark:text-emerald-300'
-                  : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/70 dark:bg-amber-950/40 dark:text-amber-300'
+                  ? 'border-cc-emerald-border bg-cc-emerald-bg text-cc-emerald-ink'
+                  : 'border-cc-amber-border bg-cc-amber-bg text-cc-amber-ink'
               }`}
             >
               {report.scanStatus === 'complete' ? 'Complete scan' : 'Partial scan (truncated)'}
@@ -85,12 +109,12 @@ export function ReportHeader({ report }: ReportHeaderProps) {
           </div>
 
           {report.repository.description && (
-            <p className="text-xs text-zinc-600 dark:text-zinc-400">
+            <p className="text-xs leading-relaxed text-cc-ink-secondary">
               {report.repository.description}
             </p>
           )}
 
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs text-zinc-500 dark:text-zinc-400">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs tabular-nums text-cc-ink-muted">
             <span>{report.stats.fileCount.toLocaleString()} files</span>
             <span>{report.stats.directoryCount.toLocaleString()} directories</span>
             {report.stats.submoduleCount > 0 && (
@@ -105,7 +129,7 @@ export function ReportHeader({ report }: ReportHeaderProps) {
           <button
             type="button"
             onClick={handleDownloadJson}
-            className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:focus-visible:outline-zinc-100"
+            className="inline-flex items-center gap-1.5 rounded-md border border-cc-border bg-cc-surface px-3 py-1.5 text-xs font-medium text-cc-ink-secondary transition-colors hover:border-cc-border-strong hover:bg-cc-surface-alt hover:text-cc-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cc-ink"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Export JSON</span>
@@ -114,7 +138,7 @@ export function ReportHeader({ report }: ReportHeaderProps) {
           <button
             type="button"
             onClick={handleDownloadMarkdown}
-            className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:focus-visible:outline-zinc-100"
+            className="inline-flex items-center gap-1.5 rounded-md border border-cc-border bg-cc-surface px-3 py-1.5 text-xs font-medium text-cc-ink-secondary transition-colors hover:border-cc-border-strong hover:bg-cc-surface-alt hover:text-cc-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cc-ink"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Export Markdown</span>
@@ -123,11 +147,11 @@ export function ReportHeader({ report }: ReportHeaderProps) {
           <button
             type="button"
             onClick={handleCopyMarkdown}
-            className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:focus-visible:outline-zinc-100"
+            className="inline-flex items-center gap-1.5 rounded-md border border-cc-border bg-cc-surface-alt px-3 py-1.5 text-xs font-medium text-cc-ink transition-colors hover:border-cc-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cc-ink"
           >
             {copiedFormat === 'md' ? (
               <>
-                <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                <Check className="h-3.5 w-3.5 text-cc-emerald" aria-hidden="true" />
                 <span>Copied</span>
               </>
             ) : (

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Ban } from 'lucide-react';
 import { DEFAULT_RULES, RuleId } from './engine';
 import { ErrorBanner } from './components/ErrorBanner';
 import { Header } from './components/Header';
@@ -22,8 +23,18 @@ const DEFAULT_FILTERS: IssueFilterState = {
 
 export function App() {
   const { theme, toggleTheme } = useTheme();
-  const { stage, progressMessage, urlNote, report, error, rateLimit, isScanning, scan, cancel } =
-    useScanner();
+  const {
+    stage,
+    progressMessage,
+    urlNote,
+    report,
+    error,
+    rateLimit,
+    cancelledNotice,
+    isScanning,
+    scan,
+    cancel,
+  } = useScanner();
 
   const [repoInput, setRepoInput] = useState('');
   const [filters, setFilters] = useState<IssueFilterState>(DEFAULT_FILTERS);
@@ -70,10 +81,21 @@ export function App() {
   }, [report, filters]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
+    <div className="flex min-h-screen flex-col bg-cc-canvas text-cc-ink">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:border focus:border-cc-ink focus:bg-cc-surface focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-cc-ink focus:outline-2 focus:outline-offset-2 focus:outline-cc-ink"
+      >
+        Skip to main content
+      </a>
+
       <Header theme={theme} onToggleTheme={toggleTheme} rateLimit={rateLimit} />
 
-      <main className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-6 focus:outline-none sm:px-6 sm:py-8"
+      >
         <RepoInputForm
           value={repoInput}
           onChange={setRepoInput}
@@ -82,8 +104,19 @@ export function App() {
           isScanning={isScanning}
         />
 
-        {isScanning && (
-          <ScanProgress stage={stage} message={progressMessage} note={urlNote} />
+        {isScanning && <ScanProgress stage={stage} message={progressMessage} note={urlNote} />}
+
+        {cancelledNotice && !isScanning && !error && (
+          <section
+            role="status"
+            aria-live="polite"
+            className="rounded-lg border border-cc-border bg-cc-surface px-4 py-3 text-sm text-cc-ink-secondary"
+          >
+            <div className="flex items-center gap-2.5">
+              <Ban className="h-4 w-4 shrink-0 text-cc-ink-muted" aria-hidden="true" />
+              <span>{cancelledNotice}</span>
+            </div>
+          </section>
         )}
 
         {error && !isScanning && <ErrorBanner error={error} />}
@@ -129,23 +162,24 @@ export function App() {
         {!report && !isScanning && !error && (
           <section
             aria-label="What CloneCheck inspects"
-            className="rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900/60"
+            className="rounded-lg border border-cc-border bg-cc-surface p-4 sm:p-5"
           >
-            <h2 className="text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
+            <h2 className="text-xs font-semibold tracking-wide text-cc-ink-muted uppercase">
               Compatibility checks performed
             </h2>
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {DEFAULT_RULES.map((rule) => (
                 <div
                   key={rule.id}
-                  className="rounded-md border border-zinc-200/80 bg-zinc-50/70 p-3 dark:border-zinc-800 dark:bg-zinc-950/50"
+                  className="rounded-md border border-cc-border-subtle bg-cc-surface-alt/70 p-3.5"
                 >
-                  <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
-                    {rule.name}
-                  </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="text-xs font-semibold text-cc-ink">{rule.name}</h3>
+                  </div>
+                  <p className="mt-1.5 text-xs leading-relaxed text-cc-ink-secondary">
                     {rule.description}
                   </p>
+                  <p className="mt-2 font-mono text-[11px] text-cc-ink-muted">{rule.id}</p>
                 </div>
               ))}
             </div>
@@ -153,8 +187,8 @@ export function App() {
         )}
       </main>
 
-      <footer className="border-t border-zinc-200 bg-white py-4 dark:border-zinc-800 dark:bg-zinc-950">
-        <div className="mx-auto flex max-w-5xl flex-col items-start justify-between gap-2 px-4 text-xs text-zinc-500 sm:flex-row sm:items-center sm:px-6 dark:text-zinc-400">
+      <footer className="border-t border-cc-border bg-cc-surface py-4">
+        <div className="mx-auto flex max-w-5xl flex-col items-start justify-between gap-2 px-4 text-xs text-cc-ink-muted sm:flex-row sm:items-center sm:px-6">
           <p>
             CloneCheck — MIT Licensed. Client-side static tool using the public GitHub REST API.
           </p>

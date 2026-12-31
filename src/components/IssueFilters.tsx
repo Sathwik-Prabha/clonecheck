@@ -1,10 +1,5 @@
 import { Filter, RotateCcw, Search } from 'lucide-react';
-import {
-  DEFAULT_RULES,
-  IssueCertainty,
-  OperatingSystem,
-  RuleId,
-} from '../engine';
+import { DEFAULT_RULES, IssueCertainty, OperatingSystem, RuleId } from '../engine';
 
 export interface IssueFilterState {
   readonly os: OperatingSystem | 'all';
@@ -48,24 +43,28 @@ export function IssueFilters({
     filters.query.trim().length > 0;
 
   return (
-    <div className="space-y-3 rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/60">
+    <div className="space-y-3 rounded-lg border border-cc-border bg-cc-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
-          <Filter className="h-3.5 w-3.5 text-zinc-400" aria-hidden="true" />
+        <div className="flex items-center gap-2 text-xs font-medium text-cc-ink-secondary">
+          <Filter className="h-3.5 w-3.5 text-cc-ink-muted" aria-hidden="true" />
           <span>
-            Showing <span className="font-mono font-semibold">{filteredCount}</span> of{' '}
-            <span className="font-mono font-semibold">{totalIssues}</span> issue
-            {totalIssues === 1 ? '' : 's'}
+            Showing{' '}
+            <span className="font-mono font-semibold tabular-nums text-cc-ink">
+              {filteredCount}
+            </span>{' '}
+            of{' '}
+            <span className="font-mono font-semibold tabular-nums text-cc-ink">
+              {totalIssues}
+            </span>{' '}
+            issue{totalIssues === 1 ? '' : 's'}
           </span>
         </div>
 
         {isFiltered && (
           <button
             type="button"
-            onClick={() =>
-              onChange({ os: 'all', certainty: 'all', ruleId: 'all', query: '' })
-            }
-            className="inline-flex items-center gap-1 text-xs font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+            onClick={() => onChange({ os: 'all', certainty: 'all', ruleId: 'all', query: '' })}
+            className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium text-cc-ink-secondary transition-colors hover:bg-cc-surface-alt hover:text-cc-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cc-ink"
           >
             <RotateCcw className="h-3 w-3" aria-hidden="true" />
             <span>Reset filters</span>
@@ -76,13 +75,13 @@ export function IssueFilters({
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
         {/* OS segmented control */}
         <div className="lg:col-span-4">
-          <span className="mb-1 block text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+          <span className="mb-1 block text-[11px] font-medium text-cc-ink-muted">
             Operating system
           </span>
           <div
             role="group"
             aria-label="Filter by operating system"
-            className="grid grid-cols-4 rounded-md border border-zinc-200 bg-zinc-50 p-0.5 dark:border-zinc-800 dark:bg-zinc-950"
+            className="grid grid-cols-4 rounded-md border border-cc-border bg-cc-surface-alt p-0.5"
           >
             {OS_OPTIONS.map((option) => {
               const active = filters.os === option.value;
@@ -92,10 +91,10 @@ export function IssueFilters({
                   type="button"
                   aria-pressed={active}
                   onClick={() => onChange({ ...filters, os: option.value })}
-                  className={`rounded px-2 py-1 text-xs font-medium transition-colors ${
+                  className={`truncate rounded px-1.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-cc-ink ${
                     active
-                      ? 'bg-white text-zinc-900 shadow-xs dark:bg-zinc-800 dark:text-zinc-100'
-                      : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
+                      ? 'border border-cc-border bg-cc-surface text-cc-ink'
+                      : 'border border-transparent text-cc-ink-secondary hover:text-cc-ink'
                   }`}
                 >
                   {option.label}
@@ -107,13 +106,11 @@ export function IssueFilters({
 
         {/* Certainty segmented control */}
         <div className="lg:col-span-3">
-          <span className="mb-1 block text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-            Certainty
-          </span>
+          <span className="mb-1 block text-[11px] font-medium text-cc-ink-muted">Certainty</span>
           <div
             role="group"
             aria-label="Filter by issue certainty"
-            className="grid grid-cols-3 rounded-md border border-zinc-200 bg-zinc-50 p-0.5 dark:border-zinc-800 dark:bg-zinc-950"
+            className="grid grid-cols-3 rounded-md border border-cc-border bg-cc-surface-alt p-0.5"
           >
             {CERTAINTY_OPTIONS.map((option) => {
               const active = filters.certainty === option.value;
@@ -123,10 +120,10 @@ export function IssueFilters({
                   type="button"
                   aria-pressed={active}
                   onClick={() => onChange({ ...filters, certainty: option.value })}
-                  className={`rounded px-2 py-1 text-xs font-medium transition-colors ${
+                  className={`truncate rounded px-1.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-cc-ink ${
                     active
-                      ? 'bg-white text-zinc-900 shadow-xs dark:bg-zinc-800 dark:text-zinc-100'
-                      : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
+                      ? 'border border-cc-border bg-cc-surface text-cc-ink'
+                      : 'border border-transparent text-cc-ink-secondary hover:text-cc-ink'
                   }`}
                 >
                   {option.label}
@@ -140,17 +137,15 @@ export function IssueFilters({
         <div className="lg:col-span-2">
           <label
             htmlFor="rule-filter-select"
-            className="mb-1 block text-[11px] font-medium text-zinc-500 dark:text-zinc-400"
+            className="mb-1 block text-[11px] font-medium text-cc-ink-muted"
           >
             Rule
           </label>
           <select
             id="rule-filter-select"
             value={filters.ruleId}
-            onChange={(e) =>
-              onChange({ ...filters, ruleId: e.target.value as RuleId | 'all' })
-            }
-            className="w-full rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs text-zinc-900 focus:border-zinc-900 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:focus:border-zinc-300"
+            onChange={(e) => onChange({ ...filters, ruleId: e.target.value as RuleId | 'all' })}
+            className="w-full rounded-md border border-cc-border bg-cc-surface px-2.5 py-1.5 text-xs text-cc-ink focus:border-cc-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-cc-ink dark:bg-cc-surface-alt"
           >
             <option value="all">All rules</option>
             {DEFAULT_RULES.map((rule) => {
@@ -168,13 +163,13 @@ export function IssueFilters({
         <div className="lg:col-span-3">
           <label
             htmlFor="path-filter-input"
-            className="mb-1 block text-[11px] font-medium text-zinc-500 dark:text-zinc-400"
+            className="mb-1 block text-[11px] font-medium text-cc-ink-muted"
           >
             Filter by path
           </label>
           <div className="relative">
             <Search
-              className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400"
+              className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-cc-ink-muted"
               aria-hidden="true"
             />
             <input
@@ -183,7 +178,7 @@ export function IssueFilters({
               placeholder="src/..."
               value={filters.query}
               onChange={(e) => onChange({ ...filters, query: e.target.value })}
-              className="w-full rounded-md border border-zinc-200 bg-white py-1.5 pr-2.5 pl-8 font-mono text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-zinc-300"
+              className="w-full rounded-md border border-cc-border bg-cc-surface py-1.5 pr-2.5 pl-8 font-mono text-xs text-cc-ink placeholder:text-cc-ink-muted focus:border-cc-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-cc-ink dark:bg-cc-surface-alt"
             />
           </div>
         </div>

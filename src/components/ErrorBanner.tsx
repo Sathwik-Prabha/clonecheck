@@ -27,13 +27,13 @@ function getErrorHeading(code: ScanError['code']): string {
 function ErrorIcon({ code }: { readonly code: ScanError['code'] }) {
   switch (code) {
     case 'NOT_FOUND_OR_PRIVATE':
-      return <Lock className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />;
+      return <Lock className="mt-0.5 h-4 w-4 shrink-0 text-cc-red" aria-hidden="true" />;
     case 'RATE_LIMITED':
-      return <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />;
+      return <Clock className="mt-0.5 h-4 w-4 shrink-0 text-cc-amber" aria-hidden="true" />;
     case 'NETWORK_ERROR':
-      return <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />;
+      return <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-cc-red" aria-hidden="true" />;
     default:
-      return <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />;
+      return <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-cc-red" aria-hidden="true" />;
   }
 }
 
@@ -48,8 +48,8 @@ export function ErrorBanner({ error }: ErrorBannerProps) {
       role="alert"
       className={`rounded-lg border p-4 ${
         isRateLimit
-          ? 'border-amber-300 bg-amber-50/70 dark:border-amber-900/70 dark:bg-amber-950/30'
-          : 'border-red-300 bg-red-50/70 dark:border-red-900/70 dark:bg-red-950/30'
+          ? 'border-cc-amber-border bg-cc-amber-bg'
+          : 'border-cc-red-border bg-cc-red-bg'
       }`}
     >
       <div className="flex items-start gap-3">
@@ -57,29 +57,25 @@ export function ErrorBanner({ error }: ErrorBannerProps) {
         <div className="min-w-0 flex-1 space-y-1">
           <h3
             className={`text-sm font-semibold ${
-              isRateLimit
-                ? 'text-amber-900 dark:text-amber-200'
-                : 'text-red-900 dark:text-red-200'
+              isRateLimit ? 'text-cc-amber-ink' : 'text-cc-red-ink'
             }`}
           >
             {getErrorHeading(error.code)}
           </h3>
           <p
-            className={`text-sm ${
-              isRateLimit
-                ? 'text-amber-800 dark:text-amber-300/90'
-                : 'text-red-800 dark:text-red-300/90'
+            className={`text-sm leading-relaxed break-words ${
+              isRateLimit ? 'text-cc-amber-ink' : 'text-cc-red-ink'
             }`}
           >
             {error.message}
           </p>
           {resetTimeFormatted && (
-            <p className="font-mono text-xs text-amber-800 dark:text-amber-300">
+            <p className="font-mono text-xs text-cc-amber-ink">
               Quota resets: {resetTimeFormatted}
             </p>
           )}
           {error.code === 'NOT_FOUND_OR_PRIVATE' && (
-            <p className="text-xs text-red-700 dark:text-red-300/80">
+            <p className="text-xs leading-relaxed text-cc-red-ink/90">
               GitHub returns HTTP 404 for both private and nonexistent repositories when queried
               without authentication. CloneCheck does not store or transmit access tokens.
             </p>

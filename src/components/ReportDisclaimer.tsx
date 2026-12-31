@@ -8,17 +8,12 @@ export function ReportDisclaimer({ disclaimer }: ReportDisclaimerProps) {
   return (
     <aside
       aria-label="Scope and limitations"
-      className="rounded-lg border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-900/40"
+      className="rounded-lg border border-cc-border bg-cc-surface-alt p-4"
     >
       <div className="flex items-start gap-2.5">
-        <Info
-          className="mt-0.5 h-4 w-4 shrink-0 text-zinc-500 dark:text-zinc-400"
-          aria-hidden="true"
-        />
-        <div className="space-y-1 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
-          <p className="font-semibold text-zinc-800 dark:text-zinc-200">
-            Scope &amp; Filesystem Caveats
-          </p>
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-cc-ink-muted" aria-hidden="true" />
+        <div className="min-w-0 space-y-1 text-xs leading-relaxed text-cc-ink-secondary">
+          <p className="font-semibold text-cc-ink">Scope &amp; Filesystem Caveats</p>
           <p>{disclaimer}</p>
         </div>
       </div>
