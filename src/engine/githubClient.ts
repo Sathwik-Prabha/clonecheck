@@ -156,7 +156,9 @@ function buildRateLimitMessage(rateLimit: RateLimitInfo, apiMessage?: string): s
 
   if (isSecondary) {
     if (rateLimit.retryAfterSeconds !== undefined) {
-      return `GitHub API secondary rate limit triggered. Wait ${rateLimit.retryAfterSeconds} seconds before retrying.`;
+      return `GitHub API secondary rate limit triggered. Wait ${rateLimit.retryAfterSeconds} ${
+        rateLimit.retryAfterSeconds === 1 ? 'second' : 'seconds'
+      } before retrying.`;
     }
     return 'GitHub API secondary rate limit triggered. Wait a minute and try again.';
   }

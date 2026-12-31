@@ -110,8 +110,16 @@ export function exportReportToMarkdown(report: CompatibilityReport): string {
     }`
   );
   lines.push(
-    `- **Entries analyzed:** ${report.stats.totalEntries} (${report.stats.fileCount} files, ${report.stats.directoryCount} directories${
-      report.stats.submoduleCount > 0 ? `, ${report.stats.submoduleCount} submodules` : ''
+    `- **Entries analyzed:** ${report.stats.totalEntries} (${report.stats.fileCount} ${
+      report.stats.fileCount === 1 ? 'file' : 'files'
+    }, ${report.stats.directoryCount} ${
+      report.stats.directoryCount === 1 ? 'directory' : 'directories'
+    }${
+      report.stats.submoduleCount > 0
+        ? `, ${report.stats.submoduleCount} ${
+            report.stats.submoduleCount === 1 ? 'submodule' : 'submodules'
+          }`
+        : ''
     })`
   );
   lines.push(`- **Analyzed at:** ${escapeMarkdownCode(report.stats.analyzedAt)}`);

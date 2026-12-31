@@ -119,6 +119,22 @@ describe('report exporters', () => {
     expect(partialEmpty).toContain('this scan is incomplete');
   });
 
+  it('formats singular and plural entry counts accurately in Markdown exports', () => {
+    const singularReport = analyzeTree({
+      repository: REPO,
+      entries: [
+        { path: 'README.md', type: 'blob' },
+        { path: 'src', type: 'tree' },
+        { path: 'vendor/sub', type: 'commit' },
+      ],
+      truncated: false,
+      analyzedAt: '2026-06-01T12:00:00.000Z',
+    });
+
+    const md = exportReportToMarkdown(singularReport);
+    expect(md).toContain('- **Entries analyzed:** 3 (1 file, 1 directory, 1 submodule)');
+  });
+
   it('generates safe report filenames even for unusual characters', () => {
     const report = analyzeTree({
       repository: { ...REPO, owner: '../evil', repo: 'my repo/1' },

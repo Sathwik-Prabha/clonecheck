@@ -56,7 +56,9 @@ export async function scanGitHubRepository(
 
   options.onProgress?.({
     stage: 'analyzing',
-    message: `Analyzing ${treeResult.entries.length.toLocaleString()} paths across compatibility rules…`,
+    message: `Analyzing ${treeResult.entries.length.toLocaleString()} ${
+      treeResult.entries.length === 1 ? 'path' : 'paths'
+    } across compatibility rules…`,
     note: parsed.note,
   });
 

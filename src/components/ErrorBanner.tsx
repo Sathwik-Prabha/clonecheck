@@ -3,6 +3,7 @@ import { ScanError } from '../engine';
 
 interface ErrorBannerProps {
   readonly error: ScanError;
+  readonly id?: string;
 }
 
 function getErrorHeading(code: ScanError['code']): string {
@@ -37,7 +38,7 @@ function ErrorIcon({ code }: { readonly code: ScanError['code'] }) {
   }
 }
 
-export function ErrorBanner({ error }: ErrorBannerProps) {
+export function ErrorBanner({ error, id }: ErrorBannerProps) {
   const isRateLimit = error.code === 'RATE_LIMITED';
   const resetTimeFormatted = error.rateLimit?.resetAt
     ? new Date(error.rateLimit.resetAt).toLocaleString()
@@ -45,6 +46,7 @@ export function ErrorBanner({ error }: ErrorBannerProps) {
 
   return (
     <section
+      id={id}
       role="alert"
       className={`rounded-lg border p-4 ${
         isRateLimit

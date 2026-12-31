@@ -182,6 +182,12 @@ describe('GitHub REST API client and end-to-end scan', () => {
       expect((error as ScanError).code).toBe('RATE_LIMITED');
       expect((error as ScanError).message).toContain('60 seconds');
     }
+
+    const oneSecond429: typeof fetch = async () =>
+      mockJsonResponse({ message: 'Secondary rate limit' }, 429, { 'retry-after': '1' });
+    await expect(
+      scanGitHubRepository('https://github.com/acme/repo', { fetchImpl: oneSecond429 })
+    ).rejects.toThrow('Wait 1 second before retrying.');
   });
 
   it('handles AbortSignal cancellation during fetch, body reading, and with custom abort reasons', async () => {

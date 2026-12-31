@@ -1,5 +1,6 @@
-import { FormEvent } from 'react';
+import { FormEvent, useEffect, useMemo, useRef } from 'react';
 import { Search, X } from 'lucide-react';
+import { validateGitHubRepoInput } from '../engine';
 
 interface RepoInputFormProps {
   readonly value: string;
@@ -7,6 +8,8 @@ interface RepoInputFormProps {
   readonly onSubmit: (url: string) => void;
   readonly onCancel: () => void;
   readonly isScanning: boolean;
+  readonly hasInvalidUrlError?: boolean;
+  readonly errorBannerId?: string;
 }
 
 const SAMPLE_REPOS = [
@@ -21,7 +24,36 @@ export function RepoInputForm({
   onSubmit,
   onCancel,
   isScanning,
+  hasInvalidUrlError = false,
+  errorBannerId,
 }: RepoInputFormProps) {
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  const validationError = useMemo(() => {
+    if (value.trim().length === 0) {
+      return null;
+    }
+    return validateGitHubRepoInput(value);
+  }, [value]);
+
+  const isInvalid = hasInvalidUrlError && (value.trim().length === 0 || validationError !== null);
+
+  useEffect(() => {
+    const input = inputRef.current;
+    if (!input) {
+      return;
+    }
+    if (value.trim().length === 0) {
+      input.setCustomValidity(
+        hasInvalidUrlError
+          ? 'Enter a public GitHub repository URL, SSH URL, or owner/repo shorthand.'
+          : ''
+      );
+      return;
+    }
+    input.setCustomValidity(validationError ?? '');
+  }, [value, validationError, hasInvalidUrlError]);
+
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!isScanning) {
@@ -47,24 +79,31 @@ export function RepoInputForm({
       <form onSubmit={handleSubmit} className="flex flex-col gap-2.5 sm:flex-row" noValidate>
         <div className="relative min-w-0 flex-1">
           <label htmlFor="github-repo-url" className="sr-only">
-            Public GitHub repository URL
+            Public GitHub repository URL, SSH URL, or owner/repo shorthand
           </label>
           <Search
             className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-cc-ink-muted"
             aria-hidden="true"
           />
           <input
+            ref={inputRef}
             id="github-repo-url"
             name="repositoryUrl"
-            type="url"
+            type="text"
             inputMode="url"
             autoComplete="off"
+            autoCapitalize="none"
+            autoCorrect="off"
             spellCheck={false}
-            placeholder="https://github.com/owner/repository"
+            placeholder="https://github.com/owner/repository or owner/repo"
             value={value}
             onChange={(e) => onChange(e.target.value)}
             disabled={isScanning}
-            className="w-full rounded-md border border-cc-border-strong bg-cc-surface py-2 pr-9 pl-9 font-mono text-sm text-cc-ink placeholder:text-cc-ink-muted focus:border-cc-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-cc-ink disabled:cursor-not-allowed disabled:opacity-60 dark:bg-cc-surface-alt"
+            aria-invalid={isInvalid ? true : undefined}
+            aria-describedby={isInvalid && errorBannerId ? errorBannerId : undefined}
+            className={`w-full rounded-md border bg-cc-surface py-2 pr-9 pl-9 font-mono text-sm text-cc-ink placeholder:text-cc-ink-muted focus:border-cc-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-cc-ink disabled:cursor-not-allowed disabled:opacity-60 dark:bg-cc-surface-alt ${
+              isInvalid ? 'border-cc-red' : 'border-cc-border-strong'
+            }`}
           />
           {value.length > 0 && !isScanning && (
             <button
