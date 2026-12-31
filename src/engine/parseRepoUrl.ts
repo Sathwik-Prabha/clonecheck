@@ -154,6 +154,22 @@ export function parseGitHubRepoUrl(rawInput: string): ParsedRepoUrl {
   return validateAndBuild(owner, repo, note);
 }
 
+/**
+ * Validates a repository input string against `parseGitHubRepoUrl`.
+ * Returns `null` when accepted (HTTPS URL, SSH URL, or `owner/repo` shorthand)
+ * or the human-readable validation error message when invalid.
+ */
+export function validateGitHubRepoInput(rawInput: string): string | null {
+  try {
+    parseGitHubRepoUrl(rawInput);
+    return null;
+  } catch (error) {
+    return error instanceof Error
+      ? error.message
+      : 'Invalid GitHub repository URL or shorthand.';
+  }
+}
+
 function stripGitSuffix(name: string): string {
   return name.replace(/\.git$/i, '');
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseGitHubRepoUrl } from '../../src/engine/parseRepoUrl';
+import { parseGitHubRepoUrl, validateGitHubRepoInput } from '../../src/engine/parseRepoUrl';
 import { ScanError } from '../../src/engine/types';
 
 describe('parseGitHubRepoUrl', () => {
@@ -69,5 +69,20 @@ describe('parseGitHubRepoUrl', () => {
         expect((err as ScanError).code).toBe('INVALID_URL');
       }
     }
+  });
+
+  it('validates accepted HTTPS, SSH, and shorthand inputs as valid and rejects invalid inputs consistently', () => {
+    expect(validateGitHubRepoInput('https://github.com/octocat/Hello-World')).toBeNull();
+    expect(validateGitHubRepoInput('git@github.com:octocat/Hello-World.git')).toBeNull();
+    expect(validateGitHubRepoInput('octocat/Hello-World')).toBeNull();
+    expect(validateGitHubRepoInput('github.com/octocat/Hello-World')).toBeNull();
+
+    expect(validateGitHubRepoInput('https://gitlab.com/octocat/Hello-World')).toContain(
+      'not supported'
+    );
+    expect(validateGitHubRepoInput('git@github.com:octocat/.git')).toContain(
+      'not a valid GitHub repository name'
+    );
+    expect(validateGitHubRepoInput('')).toContain('Enter a public GitHub repository URL');
   });
 });

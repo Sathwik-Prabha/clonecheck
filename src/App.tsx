@@ -84,7 +84,7 @@ export function App() {
     <div className="flex min-h-screen flex-col bg-cc-canvas text-cc-ink">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:border focus:border-cc-ink focus:bg-cc-surface focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-cc-ink focus:outline-2 focus:outline-offset-2 focus:outline-cc-ink"
+        className="sr-only focus:not-sr-only focus:block focus:w-full focus:border-b focus:border-cc-border focus:bg-cc-surface focus:px-4 focus:py-2.5 focus:text-xs focus:font-semibold focus:text-cc-ink focus:outline-2 focus:-outline-offset-2 focus:outline-cc-ink sm:focus:px-6"
       >
         Skip to main content
       </a>
@@ -102,6 +102,8 @@ export function App() {
           onSubmit={handleScan}
           onCancel={cancel}
           isScanning={isScanning}
+          hasInvalidUrlError={!isScanning && error?.code === 'INVALID_URL'}
+          errorBannerId="scan-error-banner"
         />
 
         {isScanning && <ScanProgress stage={stage} message={progressMessage} note={urlNote} />}
@@ -119,7 +121,7 @@ export function App() {
           </section>
         )}
 
-        {error && !isScanning && <ErrorBanner error={error} />}
+        {error && !isScanning && <ErrorBanner id="scan-error-banner" error={error} />}
 
         {report && !isScanning && (
           <div className="space-y-5">

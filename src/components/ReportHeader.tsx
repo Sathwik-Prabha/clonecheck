@@ -115,12 +115,24 @@ export function ReportHeader({ report }: ReportHeaderProps) {
           )}
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs tabular-nums text-cc-ink-muted">
-            <span>{report.stats.fileCount.toLocaleString()} files</span>
-            <span>{report.stats.directoryCount.toLocaleString()} directories</span>
+            <span>
+              {report.stats.fileCount.toLocaleString()}{' '}
+              {report.stats.fileCount === 1 ? 'file' : 'files'}
+            </span>
+            <span>
+              {report.stats.directoryCount.toLocaleString()}{' '}
+              {report.stats.directoryCount === 1 ? 'directory' : 'directories'}
+            </span>
             {report.stats.submoduleCount > 0 && (
-              <span>{report.stats.submoduleCount.toLocaleString()} submodules</span>
+              <span>
+                {report.stats.submoduleCount.toLocaleString()}{' '}
+                {report.stats.submoduleCount === 1 ? 'submodule' : 'submodules'}
+              </span>
             )}
-            <span>{report.issues.length.toLocaleString()} findings</span>
+            <span>
+              {report.issues.length.toLocaleString()}{' '}
+              {report.issues.length === 1 ? 'finding' : 'findings'}
+            </span>
             <span>{report.stats.durationMs} ms</span>
           </div>
         </div>

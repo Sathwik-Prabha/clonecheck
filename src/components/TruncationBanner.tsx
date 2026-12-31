@@ -22,7 +22,8 @@ export function TruncationBanner({ warning, analyzedEntries }: TruncationBannerP
               Incomplete Scan — Truncated Repository Tree
             </h3>
             <span className="rounded border border-cc-amber-border bg-cc-surface/70 px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums text-cc-amber-ink">
-              {analyzedEntries.toLocaleString()} entries inspected
+              {analyzedEntries.toLocaleString()}{' '}
+              {analyzedEntries === 1 ? 'entry' : 'entries'} inspected
             </span>
           </div>
           <p className="text-xs leading-relaxed text-cc-amber-ink">{warning}</p>

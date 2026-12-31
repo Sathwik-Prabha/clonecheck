@@ -257,8 +257,8 @@ export function IssueList({ issues, totalIssues, truncated }: IssueListProps) {
       <section className="rounded-lg border border-cc-border bg-cc-surface p-8 text-center">
         <p className="text-sm font-medium text-cc-ink">No issues match the current filters.</p>
         <p className="mt-1 text-xs text-cc-ink-muted">
-          Adjust the operating system, certainty, rule, or path filter to see all {totalIssues}{' '}
-          findings.
+          Adjust the operating system, certainty, rule, or path filter to see{' '}
+          {totalIssues === 1 ? 'the 1 finding' : `all ${totalIssues.toLocaleString()} findings`}.
         </p>
       </section>
     );
