@@ -1,8 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  ChevronsDownUp,
+  ChevronsUpDown,
   Copy,
   Wrench,
   XCircle,
@@ -16,6 +20,7 @@ interface IssueListProps {
 }
 
 const PAGE_SIZE = 50;
+const AUTO_EXPAND_THRESHOLD = 5;
 
 const OS_LABELS: Record<OperatingSystem, string> = {
   windows: 'Windows',
@@ -23,16 +28,43 @@ const OS_LABELS: Record<OperatingSystem, string> = {
   linux: 'Linux',
 };
 
-function IssueCard({ issue }: { readonly issue: CompatibilityIssue }) {
+interface IssueCardProps {
+  readonly issue: CompatibilityIssue;
+  readonly isExpanded: boolean;
+  readonly onToggleExpanded: () => void;
+}
+
+function IssueCard({ issue, isExpanded, onToggleExpanded }: IssueCardProps) {
   const [copiedPath, setCopiedPath] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+  const detailsId = useId();
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
   const isConfirmed = issue.certainty === 'confirmed';
   const isError = issue.severity === 'error';
+  const hasMultiplePaths = Boolean(issue.relatedPaths && issue.relatedPaths.length > 1);
+  const copyPayload = hasMultiplePaths && issue.relatedPaths
+    ? issue.relatedPaths.join('\n')
+    : issue.path;
 
   const handleCopyPath = async () => {
     try {
-      await navigator.clipboard.writeText(issue.path);
+      await navigator.clipboard.writeText(copyPayload);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
       setCopiedPath(true);
-      window.setTimeout(() => setCopiedPath(false), 1500);
+      copyTimerRef.current = window.setTimeout(() => {
+        copyTimerRef.current = null;
+        setCopiedPath(false);
+      }, 1500);
     } catch {
       // Ignore clipboard failures in restricted contexts
     }
@@ -40,12 +72,8 @@ function IssueCard({ issue }: { readonly issue: CompatibilityIssue }) {
 
   return (
     <article
-      className={`rounded-lg border border-zinc-200 border-l-4 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/60 ${
-        isConfirmed
-          ? 'border-l-red-600 dark:border-l-red-500'
-          : isError
-            ? 'border-l-amber-600 dark:border-l-amber-500'
-            : 'border-l-amber-400 dark:border-l-amber-400/80'
+      className={`rounded-lg border border-cc-border border-l-4 bg-cc-surface p-4 ${
+        isConfirmed ? 'border-l-cc-red' : 'border-l-cc-amber'
       }`}
     >
       {/* Top badge row */}
@@ -53,14 +81,14 @@ function IssueCard({ issue }: { readonly issue: CompatibilityIssue }) {
         <span
           className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-semibold ${
             isConfirmed
-              ? 'border-red-200 bg-red-50 text-red-800 dark:border-red-900/70 dark:bg-red-950/40 dark:text-red-300'
-              : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/70 dark:bg-amber-950/40 dark:text-amber-300'
+              ? 'border-cc-red-border bg-cc-red-bg text-cc-red-ink'
+              : 'border-cc-amber-border bg-cc-amber-bg text-cc-amber-ink'
           }`}
         >
           {isConfirmed ? (
-            <XCircle className="h-3 w-3" aria-hidden="true" />
+            <XCircle className="h-3 w-3 shrink-0 text-cc-red" aria-hidden="true" />
           ) : (
-            <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+            <AlertTriangle className="h-3 w-3 shrink-0 text-cc-amber" aria-hidden="true" />
           )}
           <span>{isConfirmed ? 'Confirmed problem' : 'Conditional risk'}</span>
         </span>
@@ -68,22 +96,20 @@ function IssueCard({ issue }: { readonly issue: CompatibilityIssue }) {
         <span
           className={`rounded border px-1.5 py-0.5 font-mono text-[11px] uppercase ${
             isError
-              ? 'border-zinc-300 bg-zinc-100 text-zinc-800 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200'
-              : 'border-zinc-200 bg-zinc-50 text-zinc-600 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400'
+              ? 'border-cc-border-strong bg-cc-surface-alt font-semibold text-cc-ink'
+              : 'border-cc-border bg-cc-surface-alt text-cc-ink-secondary'
           }`}
         >
           {issue.severity}
         </span>
 
-        <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-          {issue.ruleName}
-        </span>
+        <span className="text-xs font-medium text-cc-ink-muted">{issue.ruleName}</span>
 
         <div className="ml-auto flex flex-wrap items-center gap-1">
           {issue.platforms.map((os) => (
             <span
               key={os}
-              className="rounded border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-[11px] font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+              className="rounded border border-cc-border bg-cc-surface-alt px-2 py-0.5 text-[11px] font-medium text-cc-ink-secondary"
             >
               {OS_LABELS[os]}
             </span>
@@ -92,57 +118,94 @@ function IssueCard({ issue }: { readonly issue: CompatibilityIssue }) {
       </div>
 
       {/* Summary */}
-      <h4 className="mt-2.5 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-        {issue.summary}
-      </h4>
+      <h4 className="mt-2.5 text-sm font-semibold text-cc-ink">{issue.summary}</h4>
 
       {/* Path display */}
-      <div className="mt-2 flex items-start justify-between gap-2 rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 dark:border-zinc-800 dark:bg-zinc-950">
+      <div className="mt-2 flex items-start justify-between gap-2 rounded-md border border-cc-border bg-cc-surface-alt px-3 py-2">
         <div className="min-w-0 flex-1 space-y-1">
-          {issue.relatedPaths && issue.relatedPaths.length > 1 ? (
+          {hasMultiplePaths && issue.relatedPaths ? (
             <ul className="space-y-1">
               {issue.relatedPaths.map((p) => (
-                <li
-                  key={p}
-                  className="break-all font-mono text-xs text-zinc-800 dark:text-zinc-200"
-                >
+                <li key={p} className="break-all font-mono text-xs text-cc-ink">
                   {p}
                 </li>
               ))}
             </ul>
           ) : (
-            <code className="block break-all font-mono text-xs text-zinc-800 dark:text-zinc-200">
-              {issue.path}
-            </code>
+            <code className="block break-all font-mono text-xs text-cc-ink">{issue.path}</code>
           )}
         </div>
         <button
           type="button"
           onClick={handleCopyPath}
-          aria-label={`Copy path ${issue.path}`}
-          title="Copy path"
-          className="shrink-0 rounded p-1 text-zinc-400 hover:bg-zinc-200/70 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+          aria-label={
+            hasMultiplePaths
+              ? `Copy ${issue.relatedPaths?.length ?? 2} colliding paths`
+              : `Copy path ${issue.path}`
+          }
+          title={hasMultiplePaths ? 'Copy all colliding paths' : 'Copy path'}
+          className="shrink-0 rounded p-1 text-cc-ink-muted transition-colors hover:bg-cc-surface hover:text-cc-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-cc-ink"
         >
           {copiedPath ? (
-            <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+            <Check className="h-3.5 w-3.5 text-cc-emerald" aria-hidden="true" />
           ) : (
-            <Copy className="h-3.5 w-3.5" />
+            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
           )}
         </button>
       </div>
 
-      {/* Explanation */}
-      <p className="mt-2.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
-        {issue.explanation}
-      </p>
-
-      {/* Suggested fix */}
-      <div className="mt-3 flex items-start gap-2 rounded-md border border-zinc-200/80 bg-zinc-50/70 px-3 py-2 text-xs text-zinc-700 dark:border-zinc-800 dark:bg-zinc-950/60 dark:text-zinc-300">
-        <Wrench className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-500 dark:text-zinc-400" aria-hidden="true" />
-        <div>
-          <span className="font-semibold text-zinc-900 dark:text-zinc-100">Suggested fix: </span>
+      {/* Recommended fix */}
+      <div className="mt-3 flex items-start gap-2 rounded-md border border-cc-border-subtle bg-cc-surface-alt/60 px-3 py-2 text-xs text-cc-ink-secondary">
+        <Wrench className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cc-ink-muted" aria-hidden="true" />
+        <div className="min-w-0 leading-relaxed">
+          <span className="font-semibold text-cc-ink">Suggested fix: </span>
           <span>{issue.suggestedFix}</span>
         </div>
+      </div>
+
+      {/* Expandable technical explanation & rule details */}
+      <div className="mt-2.5 border-t border-cc-border-subtle pt-2">
+        <button
+          type="button"
+          onClick={onToggleExpanded}
+          aria-expanded={isExpanded}
+          aria-controls={detailsId}
+          className="inline-flex items-center gap-1.5 rounded py-0.5 text-xs font-medium text-cc-ink-secondary transition-colors hover:text-cc-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cc-ink"
+        >
+          {isExpanded ? (
+            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-cc-ink-muted" aria-hidden="true" />
+          ) : (
+            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-cc-ink-muted" aria-hidden="true" />
+          )}
+          <span>Technical explanation &amp; rule details</span>
+        </button>
+
+        {isExpanded && (
+          <div
+            id={detailsId}
+            className="mt-2 space-y-2.5 rounded-md border border-cc-border-subtle bg-cc-surface-alt/50 p-3 text-xs"
+          >
+            <p className="leading-relaxed text-cc-ink-secondary">{issue.explanation}</p>
+            <dl className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-cc-border-subtle pt-2 font-mono text-[11px] text-cc-ink-muted">
+              <div className="flex items-center gap-1.5">
+                <dt className="font-sans font-medium text-cc-ink-muted">Rule ID:</dt>
+                <dd className="rounded border border-cc-border bg-cc-surface px-1.5 py-0.5 text-cc-ink">
+                  {issue.ruleId}
+                </dd>
+              </div>
+              {issue.segment !== undefined && issue.segment.length > 0 && (
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <dt className="shrink-0 font-sans font-medium text-cc-ink-muted">
+                    Offending segment:
+                  </dt>
+                  <dd className="break-all rounded border border-cc-border bg-cc-surface px-1.5 py-0.5 text-cc-ink">
+                    {issue.segment}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </div>
+        )}
       </div>
     </article>
   );
@@ -150,20 +213,22 @@ function IssueCard({ issue }: { readonly issue: CompatibilityIssue }) {
 
 export function IssueList({ issues, totalIssues, truncated }: IssueListProps) {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [bulkExpanded, setBulkExpanded] = useState<boolean | null>(null);
+  const [overrides, setOverrides] = useState<Readonly<Record<string, boolean>>>({});
 
   if (totalIssues === 0) {
     return (
-      <section className="rounded-lg border border-zinc-200 bg-white p-8 text-center dark:border-zinc-800 dark:bg-zinc-900/60">
+      <section className="rounded-lg border border-cc-border bg-cc-surface p-8 text-center">
         {truncated ? (
           <>
             <AlertTriangle
-              className="mx-auto h-7 w-7 text-amber-600 dark:text-amber-400"
+              className="mx-auto h-7 w-7 text-cc-amber"
               aria-hidden="true"
             />
-            <h3 className="mt-3 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+            <h3 className="mt-3 text-sm font-semibold text-cc-ink">
               No issues found in scanned entries — but scan is incomplete
             </h3>
-            <p className="mx-auto mt-1 max-w-lg text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="mx-auto mt-1 max-w-lg text-xs leading-relaxed text-cc-ink-muted">
               GitHub truncated this repository&apos;s recursive Git tree, so omitted paths could
               not be verified for Windows, macOS, or Linux compatibility.
             </p>
@@ -171,13 +236,13 @@ export function IssueList({ issues, totalIssues, truncated }: IssueListProps) {
         ) : (
           <>
             <CheckCircle2
-              className="mx-auto h-7 w-7 text-emerald-600 dark:text-emerald-400"
+              className="mx-auto h-7 w-7 text-cc-emerald"
               aria-hidden="true"
             />
-            <h3 className="mt-3 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+            <h3 className="mt-3 text-sm font-semibold text-cc-ink">
               No path compatibility issues detected
             </h3>
-            <p className="mx-auto mt-1 max-w-lg text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="mx-auto mt-1 max-w-lg text-xs leading-relaxed text-cc-ink-muted">
               All inspected file and directory paths passed Windows, macOS, and Linux naming,
               case-collision, path-length, and Unicode normalization checks.
             </p>
@@ -189,11 +254,9 @@ export function IssueList({ issues, totalIssues, truncated }: IssueListProps) {
 
   if (issues.length === 0) {
     return (
-      <section className="rounded-lg border border-zinc-200 bg-white p-8 text-center dark:border-zinc-800 dark:bg-zinc-900/60">
-        <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
-          No issues match the current filters.
-        </p>
-        <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+      <section className="rounded-lg border border-cc-border bg-cc-surface p-8 text-center">
+        <p className="text-sm font-medium text-cc-ink">No issues match the current filters.</p>
+        <p className="mt-1 text-xs text-cc-ink-muted">
           Adjust the operating system, certainty, rule, or path filter to see all {totalIssues}{' '}
           findings.
         </p>
@@ -203,26 +266,81 @@ export function IssueList({ issues, totalIssues, truncated }: IssueListProps) {
 
   const displayed = issues.slice(0, visibleCount);
   const remaining = issues.length - displayed.length;
+  const defaultExpanded = bulkExpanded ?? issues.length <= AUTO_EXPAND_THRESHOLD;
+
+  const isCardExpanded = (id: string) => overrides[id] ?? defaultExpanded;
+  const allExpanded = displayed.every((issue) => isCardExpanded(issue.id));
+  const anyExpanded = displayed.some((issue) => isCardExpanded(issue.id));
+
+  const handleExpandAll = () => {
+    setBulkExpanded(true);
+    setOverrides({});
+  };
+
+  const handleCollapseAll = () => {
+    setBulkExpanded(false);
+    setOverrides({});
+  };
+
+  const handleToggleCard = (id: string) => {
+    setOverrides((prev) => ({
+      ...prev,
+      [id]: !(prev[id] ?? defaultExpanded),
+    }));
+  };
 
   return (
     <section aria-label="Detected compatibility issues" className="space-y-3">
+      {/* Issue list toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+        <p className="font-mono text-xs tabular-nums text-cc-ink-muted">
+          Displaying {displayed.length.toLocaleString()} of {issues.length.toLocaleString()}{' '}
+          matching finding{issues.length === 1 ? '' : 's'}
+        </p>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={handleExpandAll}
+            disabled={allExpanded}
+            className="inline-flex items-center gap-1 rounded-md border border-cc-border bg-cc-surface px-2.5 py-1 text-xs font-medium text-cc-ink-secondary transition-colors hover:border-cc-border-strong hover:text-cc-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cc-ink disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            <ChevronsUpDown className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Expand all</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleCollapseAll}
+            disabled={!anyExpanded}
+            className="inline-flex items-center gap-1 rounded-md border border-cc-border bg-cc-surface px-2.5 py-1 text-xs font-medium text-cc-ink-secondary transition-colors hover:border-cc-border-strong hover:text-cc-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cc-ink disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            <ChevronsDownUp className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Collapse all</span>
+          </button>
+        </div>
+      </div>
+
       {displayed.map((issue) => (
-        <IssueCard key={issue.id} issue={issue} />
+        <IssueCard
+          key={issue.id}
+          issue={issue}
+          isExpanded={isCardExpanded(issue.id)}
+          onToggleExpanded={() => handleToggleCard(issue.id)}
+        />
       ))}
 
       {remaining > 0 && (
-        <div className="flex items-center justify-center gap-3 pt-2">
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           <button
             type="button"
             onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
-            className="rounded-md border border-zinc-300 bg-white px-4 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+            className="rounded-md border border-cc-border-strong bg-cc-surface px-4 py-2 text-xs font-medium text-cc-ink transition-colors hover:bg-cc-surface-alt focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cc-ink"
           >
             Show {Math.min(PAGE_SIZE, remaining)} more ({remaining} remaining)
           </button>
           <button
             type="button"
             onClick={() => setVisibleCount(issues.length)}
-            className="rounded-md px-3 py-2 text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+            className="rounded-md px-3 py-2 text-xs font-medium text-cc-ink-secondary transition-colors hover:text-cc-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cc-ink"
           >
             Show all
           </button>

@@ -12,49 +12,50 @@ const OS_ORDER: readonly OperatingSystem[] = ['windows', 'macos', 'linux'];
 function getStatusPresentation(status: OsCompatibilityStatus): {
   label: string;
   badgeClass: string;
+  iconClass: string;
   Icon: typeof CheckCircle2;
 } {
   switch (status) {
     case 'clear':
       return {
         label: 'No path issues',
-        badgeClass:
-          'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/70 dark:bg-emerald-950/40 dark:text-emerald-300',
+        badgeClass: 'border-cc-emerald-border bg-cc-emerald-bg text-cc-emerald-ink',
+        iconClass: 'text-cc-emerald',
         Icon: CheckCircle2,
       };
     case 'conditional':
       return {
         label: 'Conditional risks',
-        badgeClass:
-          'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/70 dark:bg-amber-950/40 dark:text-amber-300',
+        badgeClass: 'border-cc-amber-border bg-cc-amber-bg text-cc-amber-ink',
+        iconClass: 'text-cc-amber',
         Icon: AlertTriangle,
       };
     case 'incompatible':
       return {
         label: 'Confirmed issues',
-        badgeClass:
-          'border-red-200 bg-red-50 text-red-800 dark:border-red-900/70 dark:bg-red-950/40 dark:text-red-300',
+        badgeClass: 'border-cc-red-border bg-cc-red-bg text-cc-red-ink',
+        iconClass: 'text-cc-red',
         Icon: XCircle,
       };
     case 'incomplete-clear':
       return {
         label: 'Incomplete — unverified',
-        badgeClass:
-          'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/70 dark:bg-amber-950/40 dark:text-amber-300',
+        badgeClass: 'border-cc-amber-border bg-cc-amber-bg text-cc-amber-ink',
+        iconClass: 'text-cc-amber',
         Icon: HelpCircle,
       };
     case 'incomplete-conditional':
       return {
         label: 'Incomplete — risks found',
-        badgeClass:
-          'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/70 dark:bg-amber-950/40 dark:text-amber-300',
+        badgeClass: 'border-cc-amber-border bg-cc-amber-bg text-cc-amber-ink',
+        iconClass: 'text-cc-amber',
         Icon: AlertTriangle,
       };
     case 'incomplete-incompatible':
       return {
         label: 'Incomplete — confirmed issues',
-        badgeClass:
-          'border-red-200 bg-red-50 text-red-800 dark:border-red-900/70 dark:bg-red-950/40 dark:text-red-300',
+        badgeClass: 'border-cc-red-border bg-cc-red-bg text-cc-red-ink',
+        iconClass: 'text-cc-red',
         Icon: XCircle,
       };
   }
@@ -66,7 +67,7 @@ export function OsSummaryGrid({ summaries, selectedOs, onSelectOs }: OsSummaryGr
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {OS_ORDER.map((os) => {
           const summary = summaries[os];
-          const { label, badgeClass, Icon } = getStatusPresentation(summary.status);
+          const { label, badgeClass, iconClass, Icon } = getStatusPresentation(summary.status);
           const isSelected = selectedOs === os;
 
           return (
@@ -75,49 +76,39 @@ export function OsSummaryGrid({ summaries, selectedOs, onSelectOs }: OsSummaryGr
               type="button"
               onClick={() => onSelectOs(isSelected ? 'all' : os)}
               aria-pressed={isSelected}
-              className={`flex flex-col justify-between rounded-lg border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 dark:focus-visible:outline-zinc-100 ${
+              className={`flex flex-col justify-between rounded-lg border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cc-ink ${
                 isSelected
-                  ? 'border-zinc-900 bg-zinc-50 dark:border-zinc-300 dark:bg-zinc-900'
-                  : 'border-zinc-200 bg-white hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900/60 dark:hover:border-zinc-700'
+                  ? 'border-cc-ink bg-cc-surface-alt'
+                  : 'border-cc-border bg-cc-surface hover:border-cc-border-strong'
               }`}
             >
               <div>
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                    {summary.label}
-                  </h3>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-cc-ink">{summary.label}</h3>
                   <span
                     className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-medium ${badgeClass}`}
                   >
-                    <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <Icon className={`h-3 w-3 shrink-0 ${iconClass}`} aria-hidden="true" />
                     <span>{label}</span>
                   </span>
                 </div>
 
-                <dl className="mt-4 grid grid-cols-2 gap-2 border-y border-zinc-100 py-3 dark:border-zinc-800/80">
+                <dl className="mt-4 grid grid-cols-2 gap-3 border-y border-cc-border-subtle py-3">
                   <div>
-                    <dt className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                      Confirmed problems
-                    </dt>
+                    <dt className="text-[11px] text-cc-ink-muted">Confirmed problems</dt>
                     <dd
-                      className={`mt-0.5 font-mono text-lg font-semibold ${
-                        summary.confirmedCount > 0
-                          ? 'text-red-700 dark:text-red-400'
-                          : 'text-zinc-900 dark:text-zinc-100'
+                      className={`mt-0.5 font-mono text-lg font-semibold tabular-nums ${
+                        summary.confirmedCount > 0 ? 'text-cc-red-ink' : 'text-cc-ink'
                       }`}
                     >
                       {summary.confirmedCount}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                      Conditional risks
-                    </dt>
+                    <dt className="text-[11px] text-cc-ink-muted">Conditional risks</dt>
                     <dd
-                      className={`mt-0.5 font-mono text-lg font-semibold ${
-                        summary.conditionalCount > 0
-                          ? 'text-amber-700 dark:text-amber-400'
-                          : 'text-zinc-900 dark:text-zinc-100'
+                      className={`mt-0.5 font-mono text-lg font-semibold tabular-nums ${
+                        summary.conditionalCount > 0 ? 'text-cc-amber-ink' : 'text-cc-ink'
                       }`}
                     >
                       {summary.conditionalCount}
@@ -126,7 +117,7 @@ export function OsSummaryGrid({ summaries, selectedOs, onSelectOs }: OsSummaryGr
                 </dl>
               </div>
 
-              <p className="mt-3 text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
+              <p className="mt-3 text-[11px] leading-relaxed text-cc-ink-muted">
                 {summary.filesystemNote}
               </p>
             </button>

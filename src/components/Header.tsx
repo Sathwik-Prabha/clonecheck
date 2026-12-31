@@ -1,6 +1,7 @@
-import { Moon, Sun, Terminal } from 'lucide-react';
+import { Moon, Sun } from 'lucide-react';
 import { RateLimitInfo } from '../engine';
 import { Theme } from '../hooks/useTheme';
+import { CloneCheckLogo } from './CloneCheckLogo';
 
 interface HeaderProps {
   readonly theme: Theme;
@@ -9,35 +10,37 @@ interface HeaderProps {
 }
 
 export function Header({ theme, onToggleTheme, rateLimit }: HeaderProps) {
+  const isQuotaLow =
+    rateLimit !== null && rateLimit.remaining !== null && rateLimit.remaining <= 5;
+
   return (
-    <header className="border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
-      <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
-        <div className="flex items-center gap-3">
-          <div
-            className="flex h-8 w-8 items-center justify-center rounded-md border border-zinc-800 bg-zinc-900 text-zinc-100 dark:border-zinc-700 dark:bg-zinc-800"
-            aria-hidden="true"
-          >
-            <Terminal className="h-4 w-4 text-emerald-400" />
-          </div>
-          <div>
+    <header className="border-b border-cc-border bg-cc-surface">
+      <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+        <div className="flex min-w-0 items-center gap-3">
+          <CloneCheckLogo className="h-8 w-8 shrink-0" />
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+              <h1 className="text-base font-semibold tracking-tight text-cc-ink">
                 CloneCheck
               </h1>
-              <span className="rounded border border-zinc-200 bg-zinc-100 px-1.5 py-0.5 font-mono text-[11px] font-medium text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+              <span className="rounded border border-cc-border bg-cc-surface-alt px-1.5 py-0.5 font-mono text-[11px] font-medium text-cc-ink-muted">
                 v{__APP_VERSION__}
               </span>
             </div>
-            <p className="hidden text-xs text-zinc-500 sm:block dark:text-zinc-400">
+            <p className="hidden truncate text-xs text-cc-ink-muted sm:block">
               Cross-platform Git repository path compatibility analyzer
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2.5">
           {rateLimit && rateLimit.remaining !== null && rateLimit.limit !== null && (
             <div
-              className="hidden items-center gap-1.5 rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1 font-mono text-xs text-zinc-600 sm:flex dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400"
+              className={`hidden items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-xs tabular-nums sm:flex ${
+                isQuotaLow
+                  ? 'border-cc-amber-border bg-cc-amber-bg text-cc-amber-ink'
+                  : 'border-cc-border bg-cc-surface-alt text-cc-ink-secondary'
+              }`}
               title={
                 rateLimit.resetAt
                   ? `GitHub API quota resets at ${new Date(rateLimit.resetAt).toLocaleTimeString()}`
@@ -47,9 +50,7 @@ export function Header({ theme, onToggleTheme, rateLimit }: HeaderProps) {
               <span>API quota:</span>
               <span
                 className={
-                  rateLimit.remaining <= 5
-                    ? 'font-semibold text-amber-600 dark:text-amber-400'
-                    : 'font-semibold text-zinc-900 dark:text-zinc-200'
+                  isQuotaLow ? 'font-semibold text-cc-amber-ink' : 'font-semibold text-cc-ink'
                 }
               >
                 {rateLimit.remaining}/{rateLimit.limit}
@@ -60,7 +61,7 @@ export function Header({ theme, onToggleTheme, rateLimit }: HeaderProps) {
           <button
             type="button"
             onClick={onToggleTheme}
-            className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:focus-visible:outline-zinc-100"
+            className="inline-flex items-center gap-1.5 rounded-md border border-cc-border bg-cc-surface px-2.5 py-1.5 text-xs font-medium text-cc-ink-secondary transition-colors hover:border-cc-border-strong hover:bg-cc-surface-alt hover:text-cc-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cc-ink"
             aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
           >
             {theme === 'dark' ? (

@@ -2,26 +2,116 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme inline {
+  --color-cc-canvas: var(--cc-canvas);
+  --color-cc-surface: var(--cc-surface);
+  --color-cc-surface-alt: var(--cc-surface-alt);
+  --color-cc-border: var(--cc-border);
+  --color-cc-border-subtle: var(--cc-border-subtle);
+  --color-cc-border-strong: var(--cc-border-strong);
+  --color-cc-ink: var(--cc-ink);
+  --color-cc-ink-secondary: var(--cc-ink-secondary);
+  --color-cc-ink-muted: var(--cc-ink-muted);
+
+  --color-cc-emerald: var(--cc-emerald);
+  --color-cc-emerald-bg: var(--cc-emerald-bg);
+  --color-cc-emerald-border: var(--cc-emerald-border);
+  --color-cc-emerald-ink: var(--cc-emerald-ink);
+
+  --color-cc-amber: var(--cc-amber);
+  --color-cc-amber-bg: var(--cc-amber-bg);
+  --color-cc-amber-border: var(--cc-amber-border);
+  --color-cc-amber-ink: var(--cc-amber-ink);
+
+  --color-cc-red: var(--cc-red);
+  --color-cc-red-bg: var(--cc-red-bg);
+  --color-cc-red-border: var(--cc-red-border);
+  --color-cc-red-ink: var(--cc-red-ink);
+}
+
 @layer base {
   :root {
     color-scheme: light;
+
+    /* Brand palette tokens */
+    --cc-charcoal: #111318;
+    --cc-offwhite: #F7F7F2;
+    --cc-emerald: #10B981;
+    --cc-amber: #F59E0B;
+    --cc-red: #EF4444;
+
+    /* Semantic light surfaces, borders & inks */
+    --cc-canvas: #F7F7F2;
+    --cc-surface: #FFFFFF;
+    --cc-surface-alt: #EFEFE8;
+    --cc-border: #D9D9D0;
+    --cc-border-subtle: #E6E6DE;
+    --cc-border-strong: #B8B8AD;
+    --cc-ink: #111318;
+    --cc-ink-secondary: #474D5C;
+    --cc-ink-muted: #5A6070;
+
+    /* Semantic status surfaces & accessible inks (light) */
+    --cc-emerald-bg: #ECFDF5;
+    --cc-emerald-border: #A7F3D0;
+    --cc-emerald-ink: #065F46;
+
+    --cc-amber-bg: #FFFBEB;
+    --cc-amber-border: #FCD34D;
+    --cc-amber-ink: #92400E;
+
+    --cc-red-bg: #FEF2F2;
+    --cc-red-border: #FECACA;
+    --cc-red-ink: #991B1B;
   }
 
   .dark {
     color-scheme: dark;
+
+    /* Semantic dark surfaces, borders & inks */
+    --cc-canvas: #111318;
+    --cc-surface: #171A21;
+    --cc-surface-alt: #1D212B;
+    --cc-border: #282D3A;
+    --cc-border-subtle: #202430;
+    --cc-border-strong: #3A4154;
+    --cc-ink: #F7F7F2;
+    --cc-ink-secondary: #C5C9D3;
+    --cc-ink-muted: #969DAD;
+
+    /* Semantic status surfaces & accessible inks (dark) */
+    --cc-emerald-bg: rgba(16, 185, 129, 0.12);
+    --cc-emerald-border: rgba(16, 185, 129, 0.35);
+    --cc-emerald-ink: #34D399;
+
+    --cc-amber-bg: rgba(245, 158, 11, 0.12);
+    --cc-amber-border: rgba(245, 158, 11, 0.38);
+    --cc-amber-ink: #FBBF24;
+
+    --cc-red-bg: rgba(239, 68, 68, 0.12);
+    --cc-red-border: rgba(239, 68, 68, 0.38);
+    --cc-red-ink: #FCA5A5;
+  }
+
+  html {
+    background-color: var(--cc-canvas);
+    color: var(--cc-ink);
   }
 
   body {
+    background-color: var(--cc-canvas);
+    color: var(--cc-ink);
     font-family:
+      'Geist',
+      'Inter',
       ui-sans-serif,
       system-ui,
       -apple-system,
       BlinkMacSystemFont,
       "Segoe UI",
       Roboto,
-      "Helvetica Neue",
-      Arial,
       sans-serif;
+    overflow-x: clip;
   }
 
   code,
@@ -29,13 +119,13 @@
   kbd,
   .font-mono {
     font-family:
+      'Geist Mono',
+      'JetBrains Mono',
       ui-monospace,
       SFMono-Regular,
       Menlo,
       Monaco,
       Consolas,
-      "Liberation Mono",
-      "Courier New",
       monospace;
   }
 }
