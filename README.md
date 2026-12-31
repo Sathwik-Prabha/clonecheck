@@ -1,5 +1,13 @@
 # CloneCheck
 
+**Check cross-platform Git repository compatibility before cloning.**
+
+**[Try the live demo](https://sathwik-prabha.github.io/clonecheck/)**
+
+A repository that works on one operating system can fail to check out on another because of reserved filenames, forbidden characters, case-insensitive collisions, trailing spaces or periods, excessive path lengths, or Unicode normalization conflicts. CloneCheck helps you spot those path problems before you clone.
+
+**How it works:** paste a public GitHub repository reference, scan its default-branch file tree, and review the per-OS findings for Windows, macOS, and Linux.
+
 CloneCheck is a lightweight, client-side open-source developer tool that analyzes public GitHub repositories for cross-platform filesystem compatibility problems **before** you clone them.
 
 Using only the public GitHub REST API (`repos` and recursive `git/trees` endpoints), CloneCheck inspects every file and directory path on a repository's default branch without cloning the repository, downloading file contents, executing code, or requiring API credentials.
