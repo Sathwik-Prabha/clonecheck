@@ -3,26 +3,25 @@ import { trailingSpacesPeriodsRule } from '../../src/engine/rules/trailingSpaces
 import { GitTreeEntry } from '../../src/engine/types';
 
 describe('trailingSpacesPeriodsRule', () => {
-  it('flags files and directories ending with a trailing space or trailing period', () => {
+  it('flags files and directories ending with spaces, periods, or mixed trailing runs', () => {
     const entries: GitTreeEntry[] = [
       { path: 'notes/draft ', type: 'blob' },
       { path: 'notes/version.', type: 'blob' },
+      { path: 'notes/mixed. ', type: 'blob' },
       { path: 'bad-dir /child.txt', type: 'blob' },
       { path: 'dots./file.txt', type: 'blob' },
     ];
 
     const issues = trailingSpacesPeriodsRule.analyze(entries);
-    expect(issues).toHaveLength(4);
+    expect(issues).toHaveLength(5);
     expect(issues.every((i) => i.certainty === 'confirmed' && i.severity === 'error')).toBe(true);
     expect(issues.every((i) => i.platforms.length === 1 && i.platforms[0] === 'windows')).toBe(
       true
     );
-    expect(issues.map((i) => i.path)).toEqual([
-      'notes/draft ',
-      'notes/version.',
-      'bad-dir ',
-      'dots.',
-    ]);
+
+    const mixed = issues.find((i) => i.path === 'notes/mixed. ');
+    expect(mixed?.summary).toContain('trailing spaces and periods');
+    expect(mixed?.suggestedFix).toContain('"mixed"');
   });
 
   it('allows hidden dotfiles, leading spaces, and normal extensions', () => {

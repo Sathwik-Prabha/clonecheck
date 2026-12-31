@@ -41,27 +41,39 @@ describe('analyzeTree', () => {
     expect(report.disclaimer).toContain('does not guarantee');
   });
 
-  it('never reports a truncated repository tree as clear or complete', () => {
-    const report = analyzeTree({
+  it('never reports a truncated repository tree as clear or complete across all status tiers', () => {
+    const clearTruncated = analyzeTree({
       repository: SAMPLE_REPO,
       entries: [{ path: 'README.md', type: 'blob' }],
       truncated: true,
     });
+    expect(clearTruncated.scanStatus).toBe('partial');
+    expect(clearTruncated.truncated).toBe(true);
+    expect(clearTruncated.truncationWarning).toContain('truncated');
+    expect(clearTruncated.summaries.windows.status).toBe('incomplete-clear');
+    expect(clearTruncated.summaries.macos.status).toBe('incomplete-clear');
+    expect(clearTruncated.summaries.linux.status).toBe('incomplete-clear');
 
-    expect(report.scanStatus).toBe('partial');
-    expect(report.truncated).toBe(true);
-    expect(report.truncationWarning).toContain('truncated');
-    expect(report.summaries.windows.status).toBe('incomplete-clear');
-    expect(report.summaries.macos.status).toBe('incomplete-clear');
-    expect(report.summaries.linux.status).toBe('incomplete-clear');
+    const mixedTruncated = analyzeTree({
+      repository: SAMPLE_REPO,
+      entries: [
+        { path: 'CON.txt', type: 'blob' }, // confirmed Windows
+        { path: 'README.md', type: 'blob' },
+        { path: 'readme.md', type: 'blob' }, // conditional Windows + macOS
+      ],
+      truncated: true,
+    });
+    expect(mixedTruncated.summaries.windows.status).toBe('incomplete-incompatible');
+    expect(mixedTruncated.summaries.macos.status).toBe('incomplete-conditional');
+    expect(mixedTruncated.summaries.linux.status).toBe('incomplete-clear');
   });
 
-  it('distinguishes confirmed problems from conditional risks across operating systems', () => {
+  it('distinguishes confirmed problems from conditional risks and sorts deterministically by certainty, severity, path, ruleId, and id', () => {
     const entries: GitTreeEntry[] = [
-      { path: 'CON.txt', type: 'blob' }, // confirmed Windows
+      { path: 'logs/a:\t.log', type: 'blob' }, // confirmed win + conditional macos-colon + conditional posix-ctrl
+      { path: 'CON.txt', type: 'blob' },
       { path: 'README.md', type: 'blob' },
-      { path: 'readme.md', type: 'blob' }, // conditional Windows + macOS
-      { path: 'src/ok.ts', type: 'blob' },
+      { path: 'readme.md', type: 'blob' },
     ];
 
     const report = analyzeTree({
@@ -71,19 +83,25 @@ describe('analyzeTree', () => {
     });
 
     expect(report.summaries.windows.status).toBe('incompatible');
-    expect(report.summaries.windows.confirmedCount).toBe(1);
+    expect(report.summaries.windows.confirmedCount).toBe(2);
     expect(report.summaries.windows.conditionalCount).toBe(1);
 
     expect(report.summaries.macos.status).toBe('conditional');
-    expect(report.summaries.macos.confirmedCount).toBe(0);
-    expect(report.summaries.macos.conditionalCount).toBe(1);
-
-    expect(report.summaries.linux.status).toBe('clear');
-    expect(report.summaries.linux.totalCount).toBe(0);
+    expect(report.summaries.linux.status).toBe('conditional');
 
     // Confirmed issues sort ahead of conditional issues
     expect(report.issues[0]?.certainty).toBe('confirmed');
-    expect(report.issues[1]?.certainty).toBe('conditional');
+    expect(report.issues[1]?.certainty).toBe('confirmed');
+    expect(report.issues[2]?.certainty).toBe('conditional');
+
+    // Same-path conditional warnings tie-break deterministically by id
+    const samePathWarnings = report.issues.filter(
+      (i) => i.path === 'logs/a:\t.log' && i.certainty === 'conditional'
+    );
+    expect(samePathWarnings.map((i) => i.id)).toEqual([
+      'forbidden-characters:macos-colon:logs/a:\t.log',
+      'forbidden-characters:posix-ctrl:logs/a:\t.log',
+    ]);
   });
 
   it('supports modular custom rules via options.rules', () => {

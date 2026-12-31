@@ -1,5 +1,5 @@
 import { CompatibilityIssue, CompatibilityRule, GitTreeEntry } from '../types';
-import { extractUniquePathNodes, PathNode } from './pathUtils';
+import { comparePaths, extractUniquePathNodes, PathNode } from './pathUtils';
 
 export const unicodeNormalizationRule: CompatibilityRule = {
   id: 'unicode-normalization',
@@ -29,7 +29,7 @@ export const unicodeNormalizationRule: CompatibilityRule = {
       if (group.length < 2) {
         continue;
       }
-      const allPaths = group.map((n) => n.path).sort((a, b) => a.localeCompare(b));
+      const allPaths = group.map((n) => n.path).sort(comparePaths);
       const primary = allPaths[0];
       if (!primary) {
         continue;
@@ -70,7 +70,7 @@ export const unicodeNormalizationRule: CompatibilityRule = {
       if (group.length < 2) {
         continue;
       }
-      const allPaths = group.map((n) => n.path).sort((a, b) => a.localeCompare(b));
+      const allPaths = group.map((n) => n.path).sort(comparePaths);
       if (reportedCollisionSets.has(allPaths.join('\0'))) {
         continue;
       }

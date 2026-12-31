@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   CompatibilityReport,
   RateLimitInfo,
@@ -14,6 +14,7 @@ export interface ScannerState {
   readonly report: CompatibilityReport | null;
   readonly error: ScanError | null;
   readonly rateLimit: RateLimitInfo | null;
+  readonly cancelledNotice: string | null;
 }
 
 const INITIAL_STATE: ScannerState = {
@@ -23,15 +24,22 @@ const INITIAL_STATE: ScannerState = {
   report: null,
   error: null,
   rateLimit: null,
+  cancelledNotice: null,
 };
 
 export function useScanner() {
   const [state, setState] = useState<ScannerState>(INITIAL_STATE);
   const abortRef = useRef<AbortController | null>(null);
 
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+      abortRef.current = null;
+    };
+  }, []);
+
   const cancel = useCallback(() => {
     abortRef.current?.abort();
-    abortRef.current = null;
   }, []);
 
   const scan = useCallback(async (repoUrl: string) => {
@@ -44,13 +52,18 @@ export function useScanner() {
       stage: 'validating',
       progressMessage: 'Validating GitHub repository URL…',
       urlNote: null,
+      report: null,
       error: null,
+      cancelledNotice: null,
     }));
 
     try {
       const report = await scanGitHubRepository(repoUrl, {
         signal: controller.signal,
         onProgress: (event) => {
+          if (abortRef.current !== controller || controller.signal.aborted) {
+            return;
+          }
           setState((prev) => ({
             ...prev,
             stage: event.stage,
@@ -60,6 +73,10 @@ export function useScanner() {
         },
       });
 
+      if (abortRef.current !== controller || controller.signal.aborted) {
+        return;
+      }
+
       abortRef.current = null;
       setState({
         stage: 'complete',
@@ -68,15 +85,21 @@ export function useScanner() {
         report,
         error: null,
         rateLimit: report.rateLimit,
+        cancelledNotice: null,
       });
     } catch (err) {
+      if (abortRef.current !== controller) {
+        return;
+      }
       abortRef.current = null;
+
       if (err instanceof ScanError && err.code === 'ABORTED') {
         setState((prev) => ({
           ...prev,
-          stage: prev.report ? 'complete' : 'idle',
+          stage: 'idle',
           progressMessage: '',
           error: null,
+          cancelledNotice: 'Scan cancelled before completion.',
         }));
         return;
       }
@@ -96,6 +119,7 @@ export function useScanner() {
         report: null,
         error: scanError,
         rateLimit: scanError.rateLimit ?? prev.rateLimit,
+        cancelledNotice: null,
       }));
     }
   }, []);

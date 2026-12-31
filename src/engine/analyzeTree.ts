@@ -10,6 +10,7 @@ import {
   RepositoryInfo,
 } from './types';
 import { DEFAULT_RULES } from './rules';
+import { comparePaths } from './rules/pathUtils';
 
 export const REPORT_DISCLAIMER =
   'CloneCheck inspects repository file and directory paths only. Passing path checks does not guarantee that a repository will clone cleanly under non-standard filesystem mounts, or that its code will build or run—symlinks, Git submodules, line endings (CRLF/LF), file permissions, platform-specific toolchains, and runtime dependencies are outside path compatibility analysis.';
@@ -101,10 +102,13 @@ function sortIssues(issues: readonly CompatibilityIssue[]): CompatibilityIssue[]
     const sevDiff = severityRank[a.severity] - severityRank[b.severity];
     if (sevDiff !== 0) return sevDiff;
 
-    const pathDiff = a.path.localeCompare(b.path);
+    const pathDiff = comparePaths(a.path, b.path);
     if (pathDiff !== 0) return pathDiff;
 
-    return a.ruleId.localeCompare(b.ruleId);
+    const ruleDiff = comparePaths(a.ruleId, b.ruleId);
+    if (ruleDiff !== 0) return ruleDiff;
+
+    return comparePaths(a.id, b.id);
   });
 }
 

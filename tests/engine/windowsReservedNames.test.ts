@@ -3,7 +3,7 @@ import { windowsReservedNamesRule } from '../../src/engine/rules/windowsReserved
 import { GitTreeEntry } from '../../src/engine/types';
 
 describe('windowsReservedNamesRule', () => {
-  it('flags bare reserved device names and names with extensions case-insensitively', () => {
+  it('flags bare reserved device names, superscript COM/LPT variants, and names with extensions case-insensitively', () => {
     const entries: GitTreeEntry[] = [
       { path: 'CON', type: 'blob' },
       { path: 'docs/nul.txt', type: 'blob' },
@@ -11,10 +11,12 @@ describe('windowsReservedNamesRule', () => {
       { path: 'prn/config.json', type: 'blob' },
       { path: 'drivers/com1.c', type: 'blob' },
       { path: 'drivers/LPT9.md', type: 'blob' },
+      { path: 'drivers/COM\u00B9.txt', type: 'blob' },
+      { path: 'drivers/LPT\u00B2', type: 'blob' },
     ];
 
     const issues = windowsReservedNamesRule.analyze(entries);
-    expect(issues).toHaveLength(6);
+    expect(issues).toHaveLength(8);
     expect(issues.every((i) => i.certainty === 'confirmed')).toBe(true);
     expect(issues.every((i) => i.severity === 'error')).toBe(true);
     expect(issues.every((i) => i.platforms.length === 1 && i.platforms[0] === 'windows')).toBe(
@@ -27,7 +29,23 @@ describe('windowsReservedNamesRule', () => {
       'prn',
       'drivers/com1.c',
       'drivers/LPT9.md',
+      'drivers/COM\u00B9.txt',
+      'drivers/LPT\u00B2',
     ]);
+  });
+
+  it('produces valid Windows-safe suggested renames even when trailing spaces or periods exist', () => {
+    const entries: GitTreeEntry[] = [
+      { path: 'CON ', type: 'blob' },
+      { path: 'CON.txt ', type: 'blob' },
+      { path: 'NUL.', type: 'blob' },
+    ];
+
+    const issues = windowsReservedNamesRule.analyze(entries);
+    expect(issues).toHaveLength(3);
+    expect(issues[0]?.suggestedFix).toContain('"CON_file"');
+    expect(issues[1]?.suggestedFix).toContain('"CON_file.txt"');
+    expect(issues[2]?.suggestedFix).toContain('"NUL_file"');
   });
 
   it('deduplicates offending parent directories across multiple child files', () => {

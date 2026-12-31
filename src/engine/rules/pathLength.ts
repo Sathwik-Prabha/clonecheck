@@ -73,8 +73,14 @@ export const pathLengthRule: CompatibilityRule = {
       const relChars = relPath.length;
       const relBytes = utf8ByteLength(relPath);
 
-      // Windows legacy MAX_PATH (260 chars including clone root)
-      if (relChars >= WINDOWS_REL_PATH_WARN_THRESHOLD) {
+      // Windows legacy MAX_PATH (260 chars including clone root).
+      // Skip when a path segment already violates Windows's confirmed 255-UTF-16 component cap,
+      // because LongPathsEnabled does not lift the 255-unit single-segment limit.
+      const hasConfirmedWinSegmentViolation = relPath
+        .split('/')
+        .some((segment) => segment.length > SEGMENT_MAX_UTF16_WIN_MAC);
+
+      if (relChars >= WINDOWS_REL_PATH_WARN_THRESHOLD && !hasConfirmedWinSegmentViolation) {
         const isHighRisk = relChars >= WINDOWS_REL_PATH_HIGH_THRESHOLD;
         issues.push({
           id: `path-length:windows-max-path:${relPath}`,

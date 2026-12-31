@@ -13,8 +13,8 @@ describe('parseGitHubRepoUrl', () => {
     });
   });
 
-  it('strips .git suffix and trailing slashes', () => {
-    const parsed = parseGitHubRepoUrl('https://github.com/facebook/react.git/');
+  it('strips .git suffix (case-insensitively) and trailing slashes', () => {
+    const parsed = parseGitHubRepoUrl('https://github.com/facebook/react.GIT/');
     expect(parsed.owner).toBe('facebook');
     expect(parsed.repo).toBe('react');
     expect(parsed.canonicalUrl).toBe('https://github.com/facebook/react');
@@ -31,22 +31,31 @@ describe('parseGitHubRepoUrl', () => {
     );
   });
 
-  it('normalizes /tree/ and /blob/ subpaths with an explanatory note', () => {
-    const parsed = parseGitHubRepoUrl('https://github.com/octocat/Hello-World/tree/main/src');
-    expect(parsed.owner).toBe('octocat');
-    expect(parsed.repo).toBe('Hello-World');
-    expect(parsed.note).toContain('default branch');
+  it('normalizes /tree/, /blob/, and /commits/ subpaths with an explanatory note', () => {
+    for (const sub of ['tree/main/src', 'blob/main/README.md', 'commits/main']) {
+      const parsed = parseGitHubRepoUrl(`https://github.com/octocat/Hello-World/${sub}`);
+      expect(parsed.owner).toBe('octocat');
+      expect(parsed.repo).toBe('Hello-World');
+      expect(parsed.note).toContain('default branch');
+    }
   });
 
-  it('rejects empty inputs, non-GitHub hosts, credentials, and reserved routes', () => {
+  it('rejects empty inputs, non-GitHub hosts, credentials, custom ports, invalid SSH, consecutive hyphens, and reserved routes', () => {
     const invalidInputs = [
       '',
       '   ',
       'https://gitlab.com/owner/repo',
       'https://user:token@github.com/owner/repo',
+      'https://github.com:8443/octocat/Hello-World',
+      'git@github.com:octocat/.git',
+      'https://github.com/foo--bar/repo',
       'https://github.com/only-owner',
+      'https://github.com/owner/..',
+      'https://github.com/octocat%2Fevil/repo',
       'https://github.com/settings/tokens',
       'https://github.com/octocat/Hello-World/issues/1',
+      'javascript:alert(1)',
+      'data:text/html,<script>alert(1)</script>',
       'ftp://github.com/octocat/Hello-World',
       'not a url at all',
     ];

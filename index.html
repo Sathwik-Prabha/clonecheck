@@ -3,25 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="referrer" content="no-referrer" />
     <meta
       name="description"
       content="CloneCheck analyzes public GitHub repositories for cross-platform filesystem compatibility problems on Windows, macOS, and Linux before you clone."
     />
     <title>CloneCheck — Cross-Platform Repository Path Compatibility Analyzer</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <script>
-      (function () {
-        try {
-          var stored = localStorage.getItem('clonecheck-theme');
-          var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          if (stored === 'dark' || (!stored && prefersDark)) {
-            document.documentElement.classList.add('dark');
-          }
-        } catch (_) {}
-      })();
-    </script>
+    <script src="/theme-init.js"></script>
   </head>
-  <body class="bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100">
+  <body class="bg-[#F7F7F2] text-[#111318] antialiased dark:bg-[#111318] dark:text-[#F7F7F2]">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

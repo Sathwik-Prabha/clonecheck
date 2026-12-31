@@ -78,6 +78,7 @@ export interface RateLimitInfo {
   readonly limit: number | null;
   readonly remaining: number | null;
   readonly resetAt: string | null;
+  readonly retryAfterSeconds?: number;
 }
 
 export interface ScanStats {

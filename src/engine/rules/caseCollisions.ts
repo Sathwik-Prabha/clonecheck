@@ -1,5 +1,5 @@
 import { CompatibilityIssue, CompatibilityRule, GitTreeEntry } from '../types';
-import { extractUniquePathNodes, PathNode } from './pathUtils';
+import { comparePaths, extractUniquePathNodes, PathNode } from './pathUtils';
 
 export const caseCollisionsRule: CompatibilityRule = {
   id: 'case-collisions',
@@ -28,7 +28,7 @@ export const caseCollisionsRule: CompatibilityRule = {
         continue;
       }
 
-      const sorted = [...group].sort((a, b) => a.path.localeCompare(b.path));
+      const sorted = [...group].sort((a, b) => comparePaths(a.path, b.path));
       const primary = sorted[0];
       if (!primary) {
         continue;

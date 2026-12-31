@@ -2,11 +2,11 @@ import { ParsedRepoUrl, ScanError } from './types';
 
 const GITHUB_HOSTS = new Set(['github.com', 'www.github.com']);
 
-// GitHub username/org rules: 1-39 chars, alphanumeric or hyphen, no leading/trailing hyphen, no consecutive hyphens
-const OWNER_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/;
+// GitHub username/org rules: 1-39 chars, alphanumeric or single hyphens, no leading/trailing/consecutive hyphens
+export const GITHUB_OWNER_PATTERN = /^(?!.*--)[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/;
 
 // GitHub repository name rules: alphanumeric, dot, underscore, hyphen; cannot be "." or ".."
-const REPO_PATTERN = /^[A-Za-z0-9._-]{1,100}$/;
+export const GITHUB_REPO_PATTERN = /^[A-Za-z0-9._-]{1,100}$/;
 
 // Reserved top-level GitHub routes that are never repository owners
 const RESERVED_OWNER_SEGMENTS = new Set([
@@ -41,7 +41,7 @@ const RESERVED_OWNER_SEGMENTS = new Set([
 ]);
 
 /**
- * Parses and validates a public GitHub repository URL (or `owner/repo` shorthand).
+ * Parses and validates a public GitHub repository URL (HTTPS, SSH, or `owner/repo` shorthand).
  * Always resolves to the repository root so CloneCheck can inspect its default branch.
  */
 export function parseGitHubRepoUrl(rawInput: string): ParsedRepoUrl {
@@ -53,11 +53,11 @@ export function parseGitHubRepoUrl(rawInput: string): ParsedRepoUrl {
     );
   }
 
-  // Reject SSH URLs explicitly with a helpful message
+  // Support standard GitHub SSH shorthand (`git@github.com:owner/repo.git`)
   if (/^git@github\.com:/i.test(trimmed)) {
-    const sshMatch = /^git@github\.com:([^/]+)\/([^/]+?)(?:\.git)?\/?$/i.exec(trimmed);
+    const sshMatch = /^git@github\.com:([^/]+)\/([^/]+)\/?$/i.exec(trimmed);
     if (sshMatch && sshMatch[1] && sshMatch[2]) {
-      return validateAndBuild(sshMatch[1], sshMatch[2], null);
+      return validateAndBuild(sshMatch[1], stripGitSuffix(sshMatch[2]), null);
     }
     throw new ScanError(
       'INVALID_URL',
@@ -65,8 +65,13 @@ export function parseGitHubRepoUrl(rawInput: string): ParsedRepoUrl {
     );
   }
 
-  // Allow owner/repo shorthand when there is no scheme or spaces
-  if (!trimmed.includes('://') && !trimmed.includes(' ') && !trimmed.startsWith('github.com')) {
+  // Allow owner/repo shorthand when there is no scheme, port, or spaces
+  if (
+    !trimmed.includes('://') &&
+    !trimmed.includes(' ') &&
+    !trimmed.includes(':') &&
+    !/^(?:www\.)?github\.com(?:\/|$)/i.test(trimmed)
+  ) {
     const shorthandParts = trimmed.replace(/^\/+|\/+$/g, '').split('/');
     if (shorthandParts.length === 2 && shorthandParts[0] && shorthandParts[1]) {
       const repoClean = stripGitSuffix(shorthandParts[1]);
@@ -100,6 +105,13 @@ export function parseGitHubRepoUrl(rawInput: string): ParsedRepoUrl {
     throw new ScanError(
       'INVALID_URL',
       `Host "${parsed.hostname}" is not supported. CloneCheck analyzes public repositories hosted on github.com.`
+    );
+  }
+
+  if (parsed.port !== '') {
+    throw new ScanError(
+      'INVALID_URL',
+      'Custom ports are not supported. Use a standard https://github.com/owner/repository URL.'
     );
   }
 
@@ -143,7 +155,7 @@ export function parseGitHubRepoUrl(rawInput: string): ParsedRepoUrl {
 }
 
 function stripGitSuffix(name: string): string {
-  return name.endsWith('.git') ? name.slice(0, -4) : name;
+  return name.replace(/\.git$/i, '');
 }
 
 function decodeSafe(segment: string): string {
@@ -162,14 +174,14 @@ function validateAndBuild(owner: string, repo: string, note: string | null): Par
     );
   }
 
-  if (!OWNER_PATTERN.test(owner)) {
+  if (!GITHUB_OWNER_PATTERN.test(owner)) {
     throw new ScanError(
       'INVALID_URL',
       `"${owner}" is not a valid GitHub owner or organization name.`
     );
   }
 
-  if (!REPO_PATTERN.test(repo) || repo === '.' || repo === '..') {
+  if (!GITHUB_REPO_PATTERN.test(repo) || repo === '.' || repo === '..') {
     throw new ScanError(
       'INVALID_URL',
       `"${repo}" is not a valid GitHub repository name.`

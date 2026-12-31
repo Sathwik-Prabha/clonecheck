@@ -1,7 +1,7 @@
 import { analyzeTree } from './analyzeTree';
 import { fetchRepositoryMetadata, fetchRepositoryTree, GitHubFetchOptions } from './githubClient';
 import { parseGitHubRepoUrl } from './parseRepoUrl';
-import { CompatibilityReport, CompatibilityRule, ScanStage } from './types';
+import { CompatibilityReport, CompatibilityRule, ScanError, ScanStage } from './types';
 
 export interface ScanProgressEvent {
   readonly stage: Exclude<ScanStage, 'idle' | 'error'>;
@@ -49,6 +49,10 @@ export async function scanGitHubRepository(
     metadata.repository.defaultBranch,
     options
   );
+
+  if (options.signal?.aborted) {
+    throw new ScanError('ABORTED', 'Scan cancelled by user.');
+  }
 
   options.onProgress?.({
     stage: 'analyzing',

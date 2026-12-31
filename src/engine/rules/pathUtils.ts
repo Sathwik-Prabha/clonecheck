@@ -66,3 +66,15 @@ const utf8Encoder = new TextEncoder();
 export function utf8ByteLength(value: string): number {
   return utf8Encoder.encode(value).length;
 }
+
+/**
+ * Deterministic path comparator pinned to `en-US` with a code-unit tie-breaker
+ * so ordering never depends on host locale or input array order (including NFC vs. NFD pairs).
+ */
+export function comparePaths(a: string, b: string): number {
+  const localeDiff = a.localeCompare(b, 'en-US');
+  if (localeDiff !== 0) {
+    return localeDiff;
+  }
+  return a < b ? -1 : a > b ? 1 : 0;
+}

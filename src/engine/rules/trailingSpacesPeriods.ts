@@ -16,20 +16,26 @@ export const trailingSpacesPeriodsRule: CompatibilityRule = {
         continue;
       }
 
-      const hasTrailingSpace = node.segment.endsWith(' ');
-      const hasTrailingPeriod = node.segment.endsWith('.');
-
-      if (!hasTrailingSpace && !hasTrailingPeriod) {
+      const trailingMatch = /[ .]+$/.exec(node.segment);
+      if (!trailingMatch) {
         continue;
       }
+
+      const trailingRun = trailingMatch[0];
+      const hasTrailingSpace = trailingRun.includes(' ');
+      const hasTrailingPeriod = trailingRun.includes('.');
 
       const cleaned = node.segment.replace(/[ .]+$/, '') || 'renamed_item';
       const detail =
         hasTrailingSpace && hasTrailingPeriod
           ? 'trailing spaces and periods'
           : hasTrailingSpace
-            ? 'a trailing space'
-            : 'a trailing period (".")';
+            ? trailingRun.length > 1
+              ? 'trailing spaces'
+              : 'a trailing space'
+            : trailingRun.length > 1
+              ? 'trailing periods'
+              : 'a trailing period (".")';
 
       issues.push({
         id: `trailing-spaces-periods:${node.path}`,

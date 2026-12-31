@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { analyzeTree } from '../../src/engine/analyzeTree';
 import {
   buildReportFilename,
+  escapeMarkdownCode,
+  escapeMarkdownText,
   exportReportToJson,
   exportReportToMarkdown,
 } from '../../src/engine/exporters';
@@ -53,7 +55,7 @@ describe('report exporters', () => {
 
     const md = exportReportToMarkdown(report);
 
-    expect(md).toContain('# CloneCheck Compatibility Report: acme/demo-app');
+    expect(md).toContain('# CloneCheck Compatibility Report: acme/demo\\-app');
     expect(md).toContain('Partial (Truncated Git Tree)');
     expect(md).toContain('Warning — Incomplete Scan');
     expect(md).toContain('| Windows |');
@@ -63,14 +65,68 @@ describe('report exporters', () => {
     expect(md).toContain('## Notes & Limitations');
   });
 
-  it('generates safe report filenames', () => {
+  it('prevents Markdown and HTML injection from hostile repository filenames and unsafe htmlUrl', () => {
+    const maliciousPath1 = 'assets/a<img src=x onerror=alert(1)>.png';
+    const maliciousPath2 = 'docs/x``[phish](https://evil.example)``y?.txt';
+    const maliciousPath3 = 'scripts/bad\n\n## Forged Heading\n[click](https://evil.example)';
+
     const report = analyzeTree({
-      repository: REPO,
+      repository: {
+        ...REPO,
+        htmlUrl: 'javascript:alert(1)',
+      },
+      entries: [
+        { path: maliciousPath1, type: 'blob' },
+        { path: maliciousPath2, type: 'blob' },
+        { path: maliciousPath3, type: 'blob' },
+      ],
+      truncated: false,
+      analyzedAt: '2026-06-01T12:00:00.000Z',
+    });
+
+    const md = exportReportToMarkdown(report);
+
+    // Unsafe htmlUrl falls back to canonical https://github.com/...
+    expect(md).not.toContain('javascript:alert(1)');
+    expect(md).toContain('<https://github.com/acme/demo-app>');
+
+    // Raw HTML tags are escaped everywhere outside inline code spans, and kept inside backtick code spans on Path lines
+    const nonPathLines = md
+      .split('\n')
+      .filter((line) => !line.startsWith('- **Path:**') && !line.startsWith('- **Colliding paths:**'))
+      .join('\n');
+    expect(nonPathLines).not.toContain('a<img src=x');
+    expect(nonPathLines).toContain('a\\<img src=x onerror=alert\\(1\\)\\>');
+    expect(md).toContain('- **Path:** `assets/a<img src=x onerror=alert(1)>.png`');
+    expect(md).not.toContain('\n## Forged Heading\n');
+    expect(md).toContain('\\\\n\\\\n\\#\\# Forged Heading\\\\n');
+
+    // Code-span fence uses 3 backticks when value contains double backticks
+    expect(escapeMarkdownCode('a``b')).toBe('```a``b```');
+    expect(escapeMarkdownCode('`edge`')).toBe('`` `edge` ``');
+    expect(escapeMarkdownText('a|b<c>')).toBe('a\\|b\\<c\\>');
+  });
+
+  it('distinguishes clean complete vs clean truncated Markdown zero-issue messages', () => {
+    const completeEmpty = exportReportToMarkdown(
+      analyzeTree({ repository: REPO, entries: [], truncated: false })
+    );
+    expect(completeEmpty).toContain('No cross-platform filename or path compatibility issues');
+
+    const partialEmpty = exportReportToMarkdown(
+      analyzeTree({ repository: REPO, entries: [], truncated: true })
+    );
+    expect(partialEmpty).toContain('this scan is incomplete');
+  });
+
+  it('generates safe report filenames even for unusual characters', () => {
+    const report = analyzeTree({
+      repository: { ...REPO, owner: '../evil', repo: 'my repo/1' },
       entries: [],
       truncated: false,
     });
 
-    expect(buildReportFilename(report, 'json')).toBe('clonecheck-acme-demo-app-report.json');
-    expect(buildReportFilename(report, 'md')).toBe('clonecheck-acme-demo-app-report.md');
+    expect(buildReportFilename(report, 'json')).toBe('clonecheck-.._evil-my_repo_1-report.json');
+    expect(buildReportFilename(report, 'md')).toBe('clonecheck-.._evil-my_repo_1-report.md');
   });
 });

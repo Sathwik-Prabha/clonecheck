@@ -2,27 +2,28 @@ import { CompatibilityIssue, CompatibilityRule, GitTreeEntry } from '../types';
 import { extractUniquePathNodes } from './pathUtils';
 
 /**
- * Windows Win32 reserved device names.
+ * Windows Win32 reserved device names, including superscript digits COM¹/²/³ and LPT¹/²/³
+ * documented in Microsoft's "Naming Files, Paths, and Namespaces" specification.
  * Any path segment whose base name (before the first dot, ignoring trailing spaces/dots)
  * matches one of these names cannot be checked out normally on Windows.
  */
-const RESERVED_DEVICE_REGEX = /^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/i;
+const RESERVED_DEVICE_REGEX =
+  /^(?:CON|PRN|AUX|NUL|COM[1-9\u00B9\u00B2\u00B3]|LPT[1-9\u00B9\u00B2\u00B3])$/i;
 
 function extractWindowsBaseName(segment: string): string {
-  // Windows strips trailing spaces and periods before resolving device names,
-  // and treats `CON.txt` or `aux.tar.gz` as targeting the reserved device `CON` / `AUX`.
   const firstDotIndex = segment.indexOf('.');
   const beforeDot = firstDotIndex === -1 ? segment : segment.slice(0, firstDotIndex);
   return beforeDot.replace(/[ .]+$/, '');
 }
 
 function suggestAlternativeName(segment: string): string {
-  const firstDotIndex = segment.indexOf('.');
+  const trimmed = segment.replace(/[ .]+$/, '');
+  const firstDotIndex = trimmed.indexOf('.');
   if (firstDotIndex === -1) {
-    return `${segment}_file`;
+    return `${trimmed}_file`;
   }
-  const base = segment.slice(0, firstDotIndex).replace(/[ .]+$/, '');
-  const rest = segment.slice(firstDotIndex);
+  const base = trimmed.slice(0, firstDotIndex).replace(/[ .]+$/, '');
+  const rest = trimmed.slice(firstDotIndex);
   return `${base}_file${rest}`;
 }
 
@@ -30,7 +31,7 @@ export const windowsReservedNamesRule: CompatibilityRule = {
   id: 'windows-reserved-names',
   name: 'Windows Reserved Filenames',
   description:
-    'Detects Win32 reserved device names (CON, PRN, AUX, NUL, COM1–COM9, LPT1–LPT9) with or without extensions.',
+    'Detects Win32 reserved device names (CON, PRN, AUX, NUL, COM1–COM9/¹²³, LPT1–LPT9/¹²³) with or without extensions.',
 
   analyze(entries: readonly GitTreeEntry[]): CompatibilityIssue[] {
     const nodes = extractUniquePathNodes(entries);
