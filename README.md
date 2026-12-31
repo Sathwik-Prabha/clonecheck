@@ -64,10 +64,14 @@ npm run preview
 ### Web Interface
 
 1. Launch the app (`npm run dev` or deploy `dist/` to any static host).
-2. Enter a public GitHub repository URL in any of these formats:
+2. Enter a public GitHub repository reference in any of these formats:
    - `https://github.com/owner/repository`
    - `https://github.com/owner/repository.git`
+   - `git@github.com:owner/repository.git`
+   - `ssh://git@github.com/owner/repository.git`
    - `owner/repository`
+
+   SSH inputs are normalized locally into public HTTPS GitHub REST API metadata requests; CloneCheck never initiates SSH connections or clones repositories.
 3. Review per-OS compatibility summaries (**Windows**, **macOS**, **Linux**), filter findings by OS, certainty, rule, or path substring, and export the report as JSON or Markdown.
 
 ### Programmatic Engine Usage
